@@ -117,14 +117,19 @@ func (r *EncodedMessageRequest) Validate() error {
 		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
 	}
 
-	if len(r.EncodedMessage) < MessageV1BaseSize {
-		return fmt.Errorf("%w: encoded message is %d bytes, not at least %d", bind.ErrInvalidRequest, len(r.EncodedMessage), MessageV1BaseSize)
+	m, err := DecodeMessageV1(r.EncodedMessage)
+	if err != nil {
+		return fmt.Errorf("%w: %w", bind.ErrInvalidRequest, err)
+	}
+
+	if len(m.Receiver) != types.AddressLength {
+		return fmt.Errorf("%w: %w: receiver is %d bytes, not %d", bind.ErrInvalidRequest, ErrInvalidEVMAddress, len(m.Receiver), types.AddressLength)
 	}
 
 	return nil
 }
 
-// ExecuteRequest manually executes EncodedMessage with one verifier result per CCV, GasLimitOverride 0 keeping the message's gas.
+// ExecuteRequest manually executes EncodedMessage with one verifier result per CCV, GasLimitOverride 0 keeping the message's gas and any other value at least its CCIPReceiveGasLimit.
 type ExecuteRequest struct {
 	Contract         *types.Address
 	EncodedMessage   []byte
@@ -156,8 +161,27 @@ func (r *ExecuteRequest) Validate() error {
 		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
 	}
 
-	if len(r.EncodedMessage) < MessageV1BaseSize {
-		return fmt.Errorf("%w: encoded message is %d bytes, not at least %d", bind.ErrInvalidRequest, len(r.EncodedMessage), MessageV1BaseSize)
+	m, err := DecodeMessageV1(r.EncodedMessage)
+	if err != nil {
+		return fmt.Errorf("%w: %w", bind.ErrInvalidRequest, err)
+	}
+
+	if len(m.OffRampAddress) != types.AddressLength || !types.NewAddressFromBytes(m.OffRampAddress).Equal(r.Contract) {
+		return fmt.Errorf("%w: %w: message offRampAddress %x, not contract %s", bind.ErrInvalidRequest, ErrInvalidOffRamp, m.OffRampAddress, r.Contract)
+	}
+
+	if len(m.Receiver) != types.AddressLength {
+		return fmt.Errorf("%w: %w: receiver is %d bytes, not %d", bind.ErrInvalidRequest, ErrInvalidEVMAddress, len(m.Receiver), types.AddressLength)
+	}
+
+	for i := range m.TokenTransfer {
+		if len(m.TokenTransfer[i].DestTokenAddress) != types.AddressLength || len(m.TokenTransfer[i].TokenReceiver) != types.AddressLength {
+			return fmt.Errorf("%w: %w: token transfer %d has a %d-byte dest token and a %d-byte receiver, not %d each", bind.ErrInvalidRequest, ErrInvalidEVMAddress, i, len(m.TokenTransfer[i].DestTokenAddress), len(m.TokenTransfer[i].TokenReceiver), types.AddressLength)
+		}
+	}
+
+	if r.GasLimitOverride != 0 && r.GasLimitOverride < m.CCIPReceiveGasLimit {
+		return fmt.Errorf("%w: %w: %d is below the message's ccipReceive gas limit %d", bind.ErrInvalidRequest, ErrInvalidGasLimitOverride, r.GasLimitOverride, m.CCIPReceiveGasLimit)
 	}
 
 	if len(r.CCVs) != len(r.VerifierResults) {

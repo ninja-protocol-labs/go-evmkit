@@ -66,6 +66,7 @@ func NewEVMTokenAmount(token *types.Address, amount *big.Int) *EVMTokenAmount {
 
 // EVM2AnyMessage is Client.EVM2AnyMessage, where a nil or zero FeeToken pays the fee in native.
 type EVM2AnyMessage struct {
+	// Receiver is abi.encode(address) for an EVM destination, as EncodeEVMAddress builds it.
 	Receiver     []byte
 	Data         []byte
 	TokenAmounts []EVMTokenAmount
@@ -128,6 +129,16 @@ func (m *EVM2AnyMessage) Validate() error {
 		}
 	}
 
+	if len(m.ExtraArgs) >= 4 && [4]byte(m.ExtraArgs[:4]) == GenericExtraArgsV3Tag {
+		args, err := DecodeGenericExtraArgsV3(m.ExtraArgs)
+		if err != nil {
+			return fmt.Errorf("%w: extraArgs: %w", bind.ErrInvalidRequest, err)
+		}
+		if err := args.Validate(); err != nil {
+			return fmt.Errorf("%w: extraArgs: %w", bind.ErrInvalidRequest, err)
+		}
+	}
+
 	return nil
 }
 
@@ -152,6 +163,14 @@ type GenericExtraArgsV3 struct {
 	TokenArgs               []byte
 }
 
+// Validate checks the requested finality like the OnRamp does at send time; EncodeGenericExtraArgsV3 encodes without it.
+func (a *GenericExtraArgsV3) Validate() error {
+	if a == nil {
+		return fmt.Errorf("%w: extra args are nil", bind.ErrInvalidRequest)
+	}
+	return a.RequestedFinalityConfig.Validate()
+}
+
 // NewBasicGenericExtraArgsV3 returns extraArgs with only gasLimit and finality, using the lane's default verifiers and executor.
 func NewBasicGenericExtraArgsV3(gasLimit uint32, finality FinalityConfig) *GenericExtraArgsV3 {
 	return &GenericExtraArgsV3{
@@ -162,12 +181,14 @@ func NewBasicGenericExtraArgsV3(gasLimit uint32, finality FinalityConfig) *Gener
 
 // TokenTransferV1 is MessageV1Codec.TokenTransferV1, the token leg of an encoded message.
 type TokenTransferV1 struct {
-	Amount             *big.Int
+	Amount *big.Int
+	// SourcePoolAddress and SourceTokenAddress are abi.encode(address), 32 bytes, from an EVM source.
 	SourcePoolAddress  []byte
 	SourceTokenAddress []byte
-	DestTokenAddress   []byte
-	TokenReceiver      []byte
-	ExtraData          []byte
+	// DestTokenAddress and TokenReceiver are 20 raw bytes for an EVM destination; other destinations use their own width.
+	DestTokenAddress []byte
+	TokenReceiver    []byte
+	ExtraData        []byte
 }
 
 // MessageV1 is MessageV1Codec.MessageV1, the message the OnRamp emits and the OffRamp executes.
@@ -179,11 +200,14 @@ type MessageV1 struct {
 	CCIPReceiveGasLimit uint32
 	Finality            FinalityConfig
 	CCVAndExecutorHash  types.Hash
-	OnRampAddress       []byte
-	OffRampAddress      []byte
-	Sender              []byte
-	Receiver            []byte
-	DestBlob            []byte
-	TokenTransfer       []TokenTransferV1
-	Data                []byte
+	// OnRampAddress and Sender are abi.encode(address), 32 bytes, from an EVM source.
+	OnRampAddress []byte
+	// OffRampAddress is 20 raw bytes for an EVM destination.
+	OffRampAddress []byte
+	Sender         []byte
+	// Receiver is 20 raw bytes for an EVM destination, unlike the 32-byte EVM2AnyMessage.Receiver it came from.
+	Receiver      []byte
+	DestBlob      []byte
+	TokenTransfer []TokenTransferV1
+	Data          []byte
 }

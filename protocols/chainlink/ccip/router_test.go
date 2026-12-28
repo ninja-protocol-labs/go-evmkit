@@ -45,7 +45,8 @@ type routerSend struct {
 	Hash      *types.Hash
 	Sent      bool
 	SentAt    time.Time
-	Fee       *big.Int
+	Quoted    *big.Int
+	Paid      *big.Int
 	Event     CCIPMessageSentEvent
 	Decoded   *MessageV1
 	DestFrom  uint64
@@ -245,7 +246,7 @@ func (s *RouterSuite) TearDownSuite() {
 		if !m.Message.PaysNative() {
 			feeToken = m.Message.FeeToken.String()
 		}
-		s.T().Logf("\t#%d -> %s: id %s, %s after %s, fee %s wei of %s, source tx %s, dest tx %s", i, m.Peer.Network, &m.Event.MessageID, m.State, m.Elapsed.Round(time.Second), m.Fee, feeToken, m.Hash, &m.DoneTx)
+		s.T().Logf("\t#%d -> %s: id %s, %s after %s, quoted fee %s wei of %s, native value sent %v, source tx %s, dest tx %s", i, m.Peer.Network, &m.Event.MessageID, m.State, m.Elapsed.Round(time.Second), m.Quoted, feeToken, m.Paid, m.Hash, &m.DoneTx)
 	}
 }
 
@@ -577,10 +578,7 @@ func (s *RouterSuite) Test06Send() {
 		m.Hash, err = signed.Hash()
 		s.Require().NoError(err)
 		m.SentAt = time.Now()
-		m.Fee = fee
-		if pay != nil {
-			m.Fee = pay
-		}
+		m.Quoted, m.Paid = fee, pay
 		receipt, err := tx.WaitForReceipt(ctx, s.client, m.Hash, s.ReceiptPollInterval, s.ReceiptTimeout)
 		s.Require().NoError(err)
 		s.Require().True(receipt.Status, "ccipSend #%d reverted: %s", i, m.Hash)
@@ -613,7 +611,7 @@ func (s *RouterSuite) Test06Send() {
 			s.Require().Empty(m.Decoded.TokenTransfer)
 		}
 		m.Sent = true
-		s.T().Logf("\t#%d -> %s: tx %s (block %d, gas %d), message %s number %d, fee %s wei, receiver %s, %d token transfers (amount %s), %d receipts", i, m.Peer.Network, m.Hash, receipt.BlockNumber, receipt.GasUsed, &m.Event.MessageID, m.Decoded.MessageNumber, m.Fee, m.Receiver, len(m.Decoded.TokenTransfer), m.Amount, len(m.Event.Receipts))
+		s.T().Logf("\t#%d -> %s: tx %s (block %d, gas %d), message %s number %d, quoted fee %s wei, native value sent %v, receiver %s, %d token transfers (amount %s), %d receipts", i, m.Peer.Network, m.Hash, receipt.BlockNumber, receipt.GasUsed, &m.Event.MessageID, m.Decoded.MessageNumber, m.Quoted, m.Paid, m.Receiver, len(m.Decoded.TokenTransfer), m.Amount, len(m.Event.Receipts))
 	}
 	s.T().Logf("summary: every planned message was sent, its id is keccak256(encodedMessage) and the encoding round-trips through MessageV1")
 }

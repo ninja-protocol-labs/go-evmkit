@@ -5,6 +5,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
@@ -188,8 +189,8 @@ func (r *CCIPSendRequest) Validate() error {
 		return fmt.Errorf("%w: fee is nil for a native fee", bind.ErrInvalidRequest)
 	}
 
-	if r.Message.PaysNative() && r.Fee.Sign() <= 0 {
-		return fmt.Errorf("%w: native fee %s is not positive", bind.ErrInvalidRequest, r.Fee)
+	if r.Message.PaysNative() && (r.Fee.Sign() <= 0 || !ops.IsUint(r.Fee, 256)) {
+		return fmt.Errorf("%w: native fee %s is not a positive uint256", bind.ErrInvalidRequest, r.Fee)
 	}
 
 	if !r.Message.PaysNative() && r.Fee != nil {

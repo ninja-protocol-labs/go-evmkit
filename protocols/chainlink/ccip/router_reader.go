@@ -66,8 +66,8 @@ func (r *RouterReader) CallCCIPSend(ctx context.Context, opts *bind.CallOptions,
 		return nil, fmt.Errorf("ccip: callCCIPSend: %w", err)
 	}
 
-	if opts == nil {
-		return nil, fmt.Errorf("ccip: callCCIPSend: %w: options are nil, the call needs a sender", bind.ErrInvalidOptions)
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("ccip: callCCIPSend: %w: opts.From is unset, and the OnRamp rejects a zero sender", bind.ErrInvalidOptions)
 	}
 	if opts.Value != nil {
 		return nil, fmt.Errorf("ccip: callCCIPSend: %w: value must be nil, the call sends req.Fee", bind.ErrInvalidOptions)
