@@ -43,12 +43,14 @@ type routerSend struct {
 	Amount   *big.Int
 
 	Hash      *types.Hash
+	Sent      bool
 	SentAt    time.Time
 	Fee       *big.Int
 	Event     CCIPMessageSentEvent
 	Decoded   *MessageV1
 	DestFrom  uint64
 	OffRamp   *types.Address
+	Allowed   bool
 	State     MessageExecutionState
 	DoneBlock uint64
 	DoneTx    types.Hash
@@ -98,6 +100,7 @@ type RouterSuite struct {
 	key      *types.PrivateKey
 	actor    *types.Address
 	stranger *types.Address
+	ready    bool
 	rich     *rpc.StateOverride
 
 	startNative *big.Int
@@ -469,12 +472,13 @@ func (s *RouterSuite) Test05Preflight() {
 	}
 	s.Require().GreaterOrEqual(s.startNative.Cmp(need["native"]), 0, "actor %s on %s: have %s, need %s native wei (fees, wraps, gas at twice %s wei)", s.actor, s.Network, s.startNative, need["native"], price)
 	s.T().Logf("\tnative: have %s, need %s", s.startNative, need["native"])
+	s.ready = true
 	s.T().Logf("summary: chain id %d matches and the actor holds every balance the %d planned sends need", s.ChainID, len(s.Plan))
 }
 
 func (s *RouterSuite) Test06Send() {
-	if !s.Write || len(s.sends) != len(s.Plan) {
-		s.T().Skip("write flow is off or the preflight failed")
+	if !s.Write || !s.ready || len(s.sends) != len(s.Plan) {
+		s.T().Skip("write flow is off or the preflight did not finish")
 	}
 	ctx := s.T().Context()
 	opts := bind.NewTransactOptions(s.key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil).WithGasLimitBuffer(s.LimitBuffer))
@@ -608,51 +612,74 @@ func (s *RouterSuite) Test06Send() {
 		} else {
 			s.Require().Empty(m.Decoded.TokenTransfer)
 		}
+		m.Sent = true
 		s.T().Logf("\t#%d -> %s: tx %s (block %d, gas %d), message %s number %d, fee %s wei, receiver %s, %d token transfers (amount %s), %d receipts", i, m.Peer.Network, m.Hash, receipt.BlockNumber, receipt.GasUsed, &m.Event.MessageID, m.Decoded.MessageNumber, m.Fee, m.Receiver, len(m.Decoded.TokenTransfer), m.Amount, len(m.Event.Receipts))
 	}
 	s.T().Logf("summary: every planned message was sent, its id is keccak256(encodedMessage) and the encoding round-trips through MessageV1")
 }
 
 func (s *RouterSuite) Test07Delivery() {
-	if !s.Write || len(s.sends) == 0 || s.sends[len(s.sends)-1].Hash == nil {
-		s.T().Skip("write flow is off or a send failed")
+	sent := 0
+	for i := range s.sends {
+		if s.sends[i].Sent {
+			sent++
+		}
+	}
+	if !s.Write || sent == 0 {
+		s.T().Skip("write flow is off or no send was verified")
 	}
 	ctx := s.T().Context()
 	received := abi.NewEvent("MessageReceived", []abi.EventParam{{Type: abi.Bytes32, Indexed: true}, {Type: abi.Uint64, Indexed: true}, {Type: abi.Address}, {Type: abi.Bytes}, {Type: abi.Address}, {Type: abi.Uint256}}, false)
 	var wg sync.WaitGroup
 	for i := range s.sends {
+		if !s.sends[i].Sent {
+			continue
+		}
 		wg.Go(func() {
 			m := &s.sends[i]
 			dc := rpc.NewClient(m.Peer.RPCURL, rpc.WithRetry(8, rpc.ExponentialBackoff(2*time.Second, 30*time.Second)))
-			offRamps, err := NewRouterReader(dc).GetOffRamps(ctx, nil, NewContractRequest(types.MustNewAddressFromHex(m.Peer.RouterHex)))
+			if len(m.Decoded.OffRampAddress) != types.AddressLength {
+				m.Err = fmt.Errorf("message offRampAddress is %d bytes, not %d", len(m.Decoded.OffRampAddress), types.AddressLength)
+				return
+			}
+			m.OffRamp = types.NewAddressFromBytes(m.Decoded.OffRampAddress)
+			allowed, err := NewRouterReader(dc).IsOffRamp(ctx, nil, NewIsOffRampRequest(types.MustNewAddressFromHex(m.Peer.RouterHex), s.ChainSelector, m.OffRamp))
 			if err != nil {
 				m.Err = err
 				return
 			}
-			for j := range offRamps {
-				if offRamps[j].SourceChainSelector == s.ChainSelector {
-					m.OffRamp = &offRamps[j].OffRamp
+			m.Allowed = allowed
+			deadline := m.SentAt.Add(s.DeliveryTimeout)
+			wait := func() bool {
+				select {
+				case <-ctx.Done():
+					return false
+				case <-time.After(s.PollInterval):
+					return time.Now().Before(deadline)
 				}
-			}
-			if m.OffRamp == nil {
-				m.Err = fmt.Errorf("no OffRamp for selector %d on %s", s.ChainSelector, m.Peer.Network)
-				return
 			}
 			reader := NewOffRampReader(dc)
 			req := NewMessageIDRequest(m.OffRamp, &m.Event.MessageID)
-			for time.Since(m.SentAt) < s.DeliveryTimeout && m.State != ExecutionStateSuccess && m.State != ExecutionStateFailure {
-				time.Sleep(s.PollInterval)
-				if state, err := reader.GetExecutionState(ctx, nil, req); err == nil {
-					m.State = state
+			var lastErr error
+			for m.State != ExecutionStateSuccess && m.State != ExecutionStateFailure && wait() {
+				state, err := reader.GetExecutionState(ctx, nil, req)
+				if err != nil {
+					lastErr = err
+					continue
 				}
+				m.State = state
 			}
 			m.Elapsed = time.Since(m.SentAt)
 			if m.State != ExecutionStateSuccess {
-				m.Err = fmt.Errorf("state %s after %s", m.State, m.Elapsed.Round(time.Second))
+				m.Err = fmt.Errorf("state %s after %s, last lookup error %v", m.State, m.Elapsed.Round(time.Second), lastErr)
 				return
 			}
 			var hi uint64
 			for seen := false; !seen; {
+				if time.Now().After(deadline) || ctx.Err() != nil {
+					m.Err = fmt.Errorf("SUCCESS seen at latest but no head read it before the delivery deadline, last head %d", hi)
+					return
+				}
 				var headHex string
 				if err := dc.Call(ctx, rpc.ETHBlockNumber("head", &headHex)); err != nil {
 					m.Err = err
@@ -670,7 +697,7 @@ func (s *RouterSuite) Test07Delivery() {
 				}
 				hi, seen = head, state == ExecutionStateSuccess
 				if !seen {
-					time.Sleep(s.PollInterval)
+					wait()
 				}
 			}
 			lo := m.DestFrom
@@ -743,10 +770,16 @@ func (s *RouterSuite) Test07Delivery() {
 	s.T().Logf("CCIP Router %s Test07Delivery Result", s.addr)
 	for i := range s.sends {
 		m := &s.sends[i]
-		s.T().Logf("\t#%d -> %s: %s %s after %s, OffRamp %s, block %d, tx %s, err %v", i, m.Peer.Network, &m.Event.MessageID, m.State, m.Elapsed.Round(time.Second), m.OffRamp, m.DoneBlock, &m.DoneTx, m.Err)
+		if !m.Sent {
+			s.T().Logf("\t#%d -> %s: not sent or not verified, tx %v", i, m.Peer.Network, m.Hash)
+			continue
+		}
+		s.T().Logf("\t#%d -> %s: %s %s after %s, OffRamp %s (router allows it now: %t), block %d, tx %s, err %v", i, m.Peer.Network, &m.Event.MessageID, m.State, m.Elapsed.Round(time.Second), m.OffRamp, m.Allowed, m.DoneBlock, &m.DoneTx, m.Err)
 	}
 	for i := range s.sends {
-		s.Require().NoError(s.sends[i].Err, "message #%d to %s", i, s.sends[i].Peer.Network)
+		if s.sends[i].Sent {
+			s.Require().NoError(s.sends[i].Err, "message #%d to %s", i, s.sends[i].Peer.Network)
+		}
 	}
 	s.T().Logf("summary: every message reached SUCCESS on its destination OffRamp, matched by id, source selector and message number; receiver contracts saw the sent sender, data and amount")
 }

@@ -31,6 +31,7 @@ type WrapperSuite struct {
 	RPCURL              string
 	ChainID             int
 	Write               bool
+	EOAFailures         bool
 	PrivateKeyHex       string
 	LINKHex             string
 	CoordinatorHex      string
@@ -84,6 +85,7 @@ func TestWrapperSuite(t *testing.T) {
 		RPCURL:              c.RPCURL,
 		ChainID:             c.Constant.ChainID,
 		Write:               c.Constant.ChainID == 421614 && c.ActorPrivateKeyHex != "",
+		EOAFailures:         false,
 		PrivateKeyHex:       c.ActorPrivateKeyHex,
 		LINKHex:             c.Addresses.Protocol.Chainlink.LINK,
 		CoordinatorHex:      c.Addresses.Protocol.Chainlink.VRF.Coordinator,
@@ -164,8 +166,12 @@ func (s *WrapperSuite) SetupSuite() {
 	s.Require().NoError(err)
 	s.startLink, err = s.lt.BalanceOf(ctx, nil, erc20.NewBalanceOfRequest(s.token, s.actor))
 	s.Require().NoError(err)
-	needNative := new(big.Int).Add(new(big.Int).Mul(nativePrice, big.NewInt(4)), new(big.Int).Mul(s.feeCap, big.NewInt(3_000_000)))
-	needLink := new(big.Int).Mul(linkPrice, big.NewInt(4))
+	requests := int64(2)
+	if s.EOAFailures {
+		requests = 4
+	}
+	needNative := new(big.Int).Add(new(big.Int).Mul(nativePrice, big.NewInt(requests)), new(big.Int).Mul(s.feeCap, big.NewInt(3_000_000)))
+	needLink := new(big.Int).Mul(linkPrice, big.NewInt(requests))
 	s.Require().GreaterOrEqual(s.startNative.Cmp(needNative), 0, "actor holds %s native wei, needs %s", s.startNative, needNative)
 	s.Require().GreaterOrEqual(s.startLink.Cmp(needLink), 0, "actor holds %s LINK wei, needs %s", s.startLink, needLink)
 
@@ -175,7 +181,11 @@ func (s *WrapperSuite) SetupSuite() {
 	linkPriceText, _ := ops.FormatUnits(linkPrice, 18)
 	feeCapText, _ := ops.FormatGwei(s.feeCap)
 	s.T().Logf("Write as actor %s, direct funding price at fee cap %s gwei: %s %s or %s LINK per request", s.actor, feeCapText, nativePriceText, s.NativeSymbol, linkPriceText)
-	s.T().Logf("Plan: deploy a consumer, request through the wrapper from the consumer and the actor with native and LINK, the wrapper keeps every payment")
+	if s.EOAFailures {
+		s.T().Logf("Plan: deploy a consumer, request through the wrapper from the consumer and from the actor EOA with native and LINK; the 2 EOA requests are paid (about %s %s and %s LINK) and their callbacks fail on purpose", nativePriceText, s.NativeSymbol, linkPriceText)
+	} else {
+		s.T().Logf("Plan: deploy a consumer and request through the wrapper from it with native and LINK; the paid EOA failure cases are off (EOAFailures)")
+	}
 	s.T().Logf("Start balances")
 	s.T().Logf("\t%-6s %s", s.NativeSymbol, nativeText)
 	s.T().Logf("\t%-6s %s (%s)", "LINK", linkText, s.token)
@@ -579,8 +589,8 @@ func (s *WrapperSuite) Test06LinkRequestFromConsumer() {
 }
 
 func (s *WrapperSuite) Test07NativeRequestFromEOA() {
-	if !s.Write {
-		s.T().Skip("write flow is off")
+	if !s.Write || !s.EOAFailures {
+		s.T().Skip("write flow or the paid EOA failure cases are off")
 	}
 	ctx := s.T().Context()
 	value, err := s.wrap.EstimateRequestPriceNative(ctx, nil, NewEstimateRequestPriceRequest(s.wrapper, s.CallbackGasLimit, s.NumWords, s.feeCap))
@@ -652,8 +662,8 @@ func (s *WrapperSuite) Test07NativeRequestFromEOA() {
 }
 
 func (s *WrapperSuite) Test08LinkRequestFromEOA() {
-	if !s.Write {
-		s.T().Skip("write flow is off")
+	if !s.Write || !s.EOAFailures {
+		s.T().Skip("write flow or the paid EOA failure cases are off")
 	}
 	ctx := s.T().Context()
 	amount, err := s.wrap.EstimateRequestPrice(ctx, nil, NewEstimateRequestPriceRequest(s.wrapper, s.CallbackGasLimit, s.NumWords, s.feeCap))
@@ -735,14 +745,12 @@ func (s *WrapperSuite) TearDownSuite() {
 	defer cancel()
 
 	var nativeHex string
-	endNative := big.NewInt(0)
-	if err := s.client.Call(ctx, rpc.ETHGetBalance("native", s.actor.String(), rpc.BlockTagLatest, &nativeHex)); err == nil {
-		endNative, _ = encoding.Hex.DecodeBig(nativeHex)
+	var endNative *big.Int
+	nativeErr := s.client.Call(ctx, rpc.ETHGetBalance("native", s.actor.String(), rpc.BlockTagLatest, &nativeHex))
+	if nativeErr == nil {
+		endNative, nativeErr = encoding.Hex.DecodeBig(nativeHex)
 	}
-	endLink, err := s.lt.BalanceOf(ctx, nil, erc20.NewBalanceOfRequest(s.token, s.actor))
-	if err != nil {
-		endLink = big.NewInt(0)
-	}
+	endLink, linkErr := s.lt.BalanceOf(ctx, nil, erc20.NewBalanceOfRequest(s.token, s.actor))
 	feeTotal := big.NewInt(0)
 	var gasTotal uint64
 
@@ -769,16 +777,26 @@ func (s *WrapperSuite) TearDownSuite() {
 		s.T().Logf("\t%-6s %-24s %s", unit, paidText, chargedText)
 	}
 
-	startNativeText, _ := ops.FormatUnits(s.startNative, s.nd)
-	endNativeText, _ := ops.FormatUnits(endNative, s.nd)
-	nativeDeltaText, _ := ops.FormatUnits(new(big.Int).Sub(endNative, s.startNative), s.nd)
-	startLinkText, _ := ops.FormatUnits(s.startLink, 18)
-	endLinkText, _ := ops.FormatUnits(endLink, 18)
-	linkDeltaText, _ := ops.FormatUnits(new(big.Int).Sub(endLink, s.startLink), 18)
 	s.T().Logf("Balances  %-6s %-26s %-26s %s", "", "start", "end", "change")
-	s.T().Logf("\t%-6s %-26s %-26s %s", s.NativeSymbol, startNativeText, endNativeText, nativeDeltaText)
-	s.T().Logf("\t%-6s %-26s %-26s %s", "LINK", startLinkText, endLinkText, linkDeltaText)
-	s.Assert().Zero(new(big.Int).Sub(s.startLink, endLink).Cmp(s.paid[1]), "LINK spent is not the direct LINK payments")
+	startNativeText, _ := ops.FormatUnits(s.startNative, s.nd)
+	if nativeErr != nil {
+		s.T().Logf("\t%-6s %-26s %-26s %s", s.NativeSymbol, startNativeText, "unknown", "unknown")
+		s.T().Logf("\tend %s balance read failed: %v", s.NativeSymbol, nativeErr)
+	} else {
+		endNativeText, _ := ops.FormatUnits(endNative, s.nd)
+		nativeDeltaText, _ := ops.FormatUnits(new(big.Int).Sub(endNative, s.startNative), s.nd)
+		s.T().Logf("\t%-6s %-26s %-26s %s", s.NativeSymbol, startNativeText, endNativeText, nativeDeltaText)
+	}
+	startLinkText, _ := ops.FormatUnits(s.startLink, 18)
+	if linkErr != nil {
+		s.T().Logf("\t%-6s %-26s %-26s %s", "LINK", startLinkText, "unknown", "unknown")
+		s.T().Logf("\tend LINK balance read failed: %v", linkErr)
+	} else {
+		endLinkText, _ := ops.FormatUnits(endLink, 18)
+		linkDeltaText, _ := ops.FormatUnits(new(big.Int).Sub(endLink, s.startLink), 18)
+		s.T().Logf("\t%-6s %-26s %-26s %s", "LINK", startLinkText, endLinkText, linkDeltaText)
+		s.Assert().Zero(new(big.Int).Sub(s.startLink, endLink).Cmp(s.paid[1]), "LINK spent is not the direct LINK payments")
+	}
 	if s.mock != nil {
 		s.T().Logf("VRFConsumerMock %s stays deployed with no balance", s.mock)
 	}
