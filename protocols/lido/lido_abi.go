@@ -11,6 +11,7 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc20"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc2612"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
 // Function signatures from Lido and StETH.
@@ -398,8 +399,13 @@ func DecodeEIP712Domain(data []byte) (*eip712.Domain, error) {
 	return eip712.NewDomain(name, version, chainID, verifyingContract, nil), nil
 }
 
-// DecodeError maps a Lido, StETH or WstETH revert string to its sentinel, else ErrUnknown with the reason or raw data.
+// DecodeError maps a WithdrawalQueue custom error or a Lido, StETH or WstETH revert string to its sentinel, else ErrUnknown with the reason or raw data.
 func DecodeError(data []byte) error {
+	if len(data) >= 4 {
+		if sentinel, ok := withdrawalQueueErrors[abi.Selector(data[:4])]; ok {
+			return fmt.Errorf("%w: %s", sentinel, encoding.Hex.EncodePrefixed(data))
+		}
+	}
 	reason, err := abi.DecodeRevert(data)
 	if err != nil {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
