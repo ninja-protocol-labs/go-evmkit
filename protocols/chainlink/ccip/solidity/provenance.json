@@ -22,10 +22,10 @@
       "name": "go-evmkit",
       "repo": "https://github.com/ninja-protocol-labs/go-evmkit",
       "ref": "develop",
-      "commit": "bcb6cee",
-      "root": "",
+      "commit": "fa3c16d",
+      "root": "protocols/chainlink/ccip/solidity",
       "path": "",
-      "note": "repo-authored: minimal interfaces written from the BUSL-1.1 OnRamp, OffRamp, Router, TokenPool, RateLimiter, FeeQuoter and TokenAdminRegistry sources at the chainlink-ccip commit above, and the CCIPReceiverMock test receiver"
+      "note": "repo-authored, added in the commit above: minimal interfaces written from the BUSL-1.1 OnRamp, OffRamp, Router, TokenPool, RateLimiter, FeeQuoter and TokenAdminRegistry sources at the chainlink-ccip commit above, and the CCIPReceiverMock test receiver"
     }
   ],
   "rewrites": [

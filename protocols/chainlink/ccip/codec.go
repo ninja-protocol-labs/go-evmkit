@@ -5,6 +5,7 @@ import (
 	"math/big"
 	"slices"
 
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
@@ -31,7 +32,7 @@ const (
 	MessageV1BaseSize = 1 + 8 + 8 + 8 + 4 + 4 + 4 + 32 + 1 + 1 + 1 + 1 + 2 + 2 + 2
 )
 
-// EncodeEVMAddress returns abi.encode(addr), how messages carry EVM receivers, senders and remote tokens.
+// EncodeEVMAddress returns abi.encode(addr), the 32-byte form of EVM2AnyMessage.Receiver and of MessageV1 source-side fields; MessageV1 destination fields hold 20 raw bytes for an EVM destination instead.
 func EncodeEVMAddress(addr *types.Address) ([]byte, error) {
 	data, err := abi.Pack(evmAddressTypes, addr)
 	if err != nil {
@@ -40,7 +41,7 @@ func EncodeEVMAddress(addr *types.Address) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeEVMAddress reads abi.encode(address), rejecting other lengths and dirty high bytes but not the precompile range Internal._validateEVMAddress also refuses.
+// DecodeEVMAddress reads abi.encode(address) only, rejecting other lengths and dirty high bytes but not the precompile range Internal._validateEVMAddress also refuses; use types.NewAddressFromBytes after a length check for 20-byte MessageV1 destination fields.
 func DecodeEVMAddress(data []byte) (*types.Address, error) {
 	if len(data) != 32 {
 		return nil, fmt.Errorf("ccip: decodeEVMAddress: %d bytes, not 32", len(data))
@@ -95,32 +96,30 @@ func EncodeGenericExtraArgsV3(args *GenericExtraArgsV3) ([]byte, error) {
 		return nil, fmt.Errorf("ccip: encodeGenericExtraArgsV3: %w: tokenArgs is %d bytes, not at most 65535", ErrInvalidDataLength, len(args.TokenArgs))
 	}
 
-	var ccvs []byte
+	parts := make([][]byte, 0, 4+4*len(args.CCVs)+8)
+	parts = append(parts, GenericExtraArgsV3Tag[:], ops.Append(nil, args.GasLimit), args.RequestedFinalityConfig[:], []byte{byte(len(args.CCVs))})
 	for i := range args.CCVs {
 		if len(args.CCVArgs[i]) > 65535 {
 			return nil, fmt.Errorf("ccip: encodeGenericExtraArgsV3: %w: ccvArgs[%d] is %d bytes, not at most 65535", ErrInvalidDataLength, i, len(args.CCVArgs[i]))
 		}
-		ccv := []byte{0}
-		if !(&args.CCVs[i]).IsZero() {
-			ccv = slices.Concat([]byte{types.AddressLength}, (&args.CCVs[i]).Bytes())
+		if (&args.CCVs[i]).IsZero() {
+			parts = append(parts, []byte{0})
+		} else {
+			parts = append(parts, []byte{types.AddressLength}, (&args.CCVs[i]).Bytes())
 		}
-		ccvs = slices.Concat(ccvs, ccv, ops.Append(nil, uint16(len(args.CCVArgs[i]))), args.CCVArgs[i])
+		parts = append(parts, ops.Append(nil, uint16(len(args.CCVArgs[i]))), args.CCVArgs[i])
 	}
-	executor := []byte{0}
-	if !args.Executor.IsZero() {
-		executor = slices.Concat([]byte{types.AddressLength}, args.Executor.Bytes())
+	if args.Executor.IsZero() {
+		parts = append(parts, []byte{0})
+	} else {
+		parts = append(parts, []byte{types.AddressLength}, args.Executor.Bytes())
 	}
-	return slices.Concat(
-		GenericExtraArgsV3Tag[:],
-		ops.Append(nil, args.GasLimit),
-		args.RequestedFinalityConfig[:],
-		[]byte{byte(len(args.CCVs))},
-		ccvs,
-		executor,
+	parts = append(parts,
 		ops.Append(nil, uint16(len(args.ExecutorArgs))), args.ExecutorArgs,
 		[]byte{byte(len(args.TokenReceiver))}, args.TokenReceiver,
 		ops.Append(nil, uint16(len(args.TokenArgs))), args.TokenArgs,
-	), nil
+	)
+	return slices.Concat(parts...), nil
 }
 
 // DecodeGenericExtraArgsV3 mirrors ExtraArgsCodec._decodeGenericExtraArgsV3, which takes address lengths 0 or 20 and no trailing bytes.
@@ -505,17 +504,18 @@ func ComputeCCVAndExecutorHash(ccvs []types.Address, executor *types.Address) (*
 	if executor == nil {
 		return nil, fmt.Errorf("ccip: computeCCVAndExecutorHash: executor is nil")
 	}
-	var addrs []byte
+	parts := make([][]byte, 0, len(ccvs)+2)
+	parts = append(parts, []byte{types.AddressLength})
 	for i := range ccvs {
-		addrs = slices.Concat(addrs, (&ccvs[i]).Bytes())
+		parts = append(parts, (&ccvs[i]).Bytes())
 	}
-	return core.Keccak256(slices.Concat([]byte{types.AddressLength}, addrs, executor.Bytes())), nil
+	return core.Keccak256(slices.Concat(append(parts, executor.Bytes())...)), nil
 }
 
-// ConvertAmount mirrors TokenPool._calculateLocalAmount, scaling a remote amount between decimals and rejecting results past uint256.
+// ConvertAmount mirrors TokenPool._calculateLocalAmount, scaling a remote amount between decimals; an amount outside uint256 is bind.ErrInvalidRequest and a result past uint256 is ErrOverflowDetected.
 func ConvertAmount(remoteAmount *big.Int, remoteDecimals, localDecimals uint8) (*big.Int, error) {
-	if remoteAmount == nil || remoteAmount.Sign() < 0 {
-		return nil, fmt.Errorf("ccip: convertAmount: amount %v is not a uint256", remoteAmount)
+	if remoteAmount == nil || !ops.IsUint(remoteAmount, 256) {
+		return nil, fmt.Errorf("ccip: convertAmount: %w: amount %v is not a uint256", bind.ErrInvalidRequest, remoteAmount)
 	}
 	if remoteDecimals == localDecimals {
 		return new(big.Int).Set(remoteAmount), nil

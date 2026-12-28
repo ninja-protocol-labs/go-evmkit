@@ -82,7 +82,7 @@ type Receipt struct {
 	ExtraArgs         []byte
 }
 
-// CCIPMessageSentEvent is the OnRamp's CCIPMessageSent, whose EncodedMessage hashes to MessageID.
+// CCIPMessageSentEvent is the OnRamp's CCIPMessageSent as logged; check MessageID(EncodedMessage) against MessageID and the decoded message's selectors before relying on it.
 type CCIPMessageSentEvent struct {
 	Contract                       *types.Address
 	DestChainSelector              uint64
@@ -92,5 +92,6 @@ type CCIPMessageSentEvent struct {
 	TokenAmountBeforeTokenPoolFees *big.Int
 	EncodedMessage                 []byte
 	Receipts                       []Receipt
-	VerifierBlobs                  [][]byte
+	// VerifierBlobs go to the off-chain verifiers; they are not the VerifierResults OffRamp execute needs.
+	VerifierBlobs [][]byte
 }

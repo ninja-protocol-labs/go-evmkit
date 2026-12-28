@@ -298,7 +298,33 @@ func TestConvertAmount(t *testing.T) {
 	_, err = ConvertAmount(new(big.Int).Lsh(big.NewInt(1), 255), 0, 1)
 	require.ErrorIs(t, err, ErrOverflowDetected)
 	_, err = ConvertAmount(nil, 0, 0)
-	require.Error(t, err)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+
+	wide := new(big.Int).Lsh(big.NewInt(1), 256)
+	maxU256 := new(big.Int).Sub(wide, big.NewInt(1))
+	for _, d := range [][2]uint8{{18, 18}, {18, 6}, {6, 18}} {
+		_, err = ConvertAmount(wide, d[0], d[1])
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, d)
+		require.NotErrorIs(t, err, ErrOverflowDetected, d)
+		_, err = ConvertAmount(big.NewInt(-1), d[0], d[1])
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, d)
+	}
+	for _, amount := range []*big.Int{big.NewInt(0), big.NewInt(1), maxU256} {
+		out, err := ConvertAmount(amount, 18, 18)
+		require.NoError(t, err)
+		require.Zero(t, out.Cmp(amount))
+	}
+	down, err = ConvertAmount(maxU256, 77, 0)
+	require.NoError(t, err)
+	require.Equal(t, new(big.Int).Quo(maxU256, new(big.Int).Exp(big.NewInt(10), big.NewInt(77), nil)).String(), down.String())
+	_, err = ConvertAmount(maxU256, 0, 1)
+	require.ErrorIs(t, err, ErrOverflowDetected)
+	up, err = ConvertAmount(big.NewInt(1), 0, 77)
+	require.NoError(t, err)
+	require.Equal(t, new(big.Int).Exp(big.NewInt(10), big.NewInt(77), nil).String(), up.String())
+	down, err = ConvertAmount(big.NewInt(999_999), 6, 0)
+	require.NoError(t, err)
+	require.Zero(t, down.Sign())
 }
 
 func TestEVM2AnyMessageValidate(t *testing.T) {
@@ -325,4 +351,37 @@ func TestEVM2AnyMessageValidate(t *testing.T) {
 
 func TestNoExecutionAddress(t *testing.T) {
 	require.Equal(t, "0xEBa517d200000000000000000000000000000000", NoExecutionAddress.String())
+}
+
+func TestEVM2AnyMessageValidatesV3Finality(t *testing.T) {
+	receiver, err := EncodeEVMAddress(types.MustNewAddressFromHex("0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		finality FinalityConfig
+		ok       bool
+	}{
+		{FinalityWaitForFinality, true},
+		{FinalityWaitForSafe, true},
+		{NewBlockDepthFinality(5), true},
+		{FinalityConfig{0x00, 0x03, 0x00, 0x00}, false},
+		{FinalityConfig{0x00, 0x01, 0x00, 0x01}, false},
+	} {
+		args := NewBasicGenericExtraArgsV3(200_000, tc.finality)
+		extra, err := EncodeGenericExtraArgsV3(args)
+		require.NoError(t, err)
+		err = NewEVM2AnyMessage(receiver, nil, nil, nil, extra).Validate()
+		if tc.ok {
+			require.NoError(t, err, tc.finality)
+			require.NoError(t, args.Validate(), tc.finality)
+			continue
+		}
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, tc.finality)
+		require.ErrorIs(t, err, ErrRequestedFinalityCanOnlyHaveOneMode, tc.finality)
+		require.ErrorIs(t, args.Validate(), ErrRequestedFinalityCanOnlyHaveOneMode, tc.finality)
+	}
+
+	truncated := append(GenericExtraArgsV3Tag[:], 0x00)
+	require.ErrorIs(t, NewEVM2AnyMessage(receiver, nil, nil, nil, truncated).Validate(), bind.ErrInvalidRequest)
+	require.NoError(t, NewEVM2AnyMessage(receiver, nil, nil, nil, []byte{0xde, 0xad, 0xbe, 0xef, 0x00}).Validate())
+	require.ErrorIs(t, (*GenericExtraArgsV3)(nil).Validate(), bind.ErrInvalidRequest)
 }
