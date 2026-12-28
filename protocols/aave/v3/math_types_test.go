@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/big"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -331,7 +332,18 @@ func TestCalculateUserAccountData(t *testing.T) {
 
 	got, err = CalculateUserAccountData(12, []AccountPosition{{Configuration: weth, Price: big.NewInt(2000_00000000), Collateral: true, ScaledBalance: ether, NormalizedIncome: ray}})
 	require.Nil(t, got)
-	require.EqualError(t, err, "aavev3: calculateUserAccountData: position 0: invalid request: asset is nil")
+	require.EqualError(t, err, "aavev3: calculateUserAccountData: position 0: invalid request: asset is nil or the zero address")
+
+	zero := slices.Clone(positions)
+	zero[1].Asset = new(types.Address)
+	got, err = CalculateUserAccountData(12, zero)
+	require.Nil(t, got)
+	require.ErrorIs(t, err, core.ErrInvalidRequest)
+	require.EqualError(t, err, "aavev3: calculateUserAccountData: position 1: invalid request: asset is nil or the zero address")
+
+	got, err = CalculateUserAccountData(12, append(slices.Clone(positions), AccountPosition{Asset: new(types.Address)}))
+	require.NoError(t, err)
+	require.Equal(t, "1650000000000000000", got.HealthFactor.String(), "an inactive placeholder may keep the zero address")
 }
 
 func TestMathRejectsRevisionZero(t *testing.T) {

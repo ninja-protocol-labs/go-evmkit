@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -1402,6 +1403,10 @@ func (*ExecuteSubPlanInput) Command() Command {
 }
 
 func (in *ExecuteSubPlanInput) Validate() error {
+	return in.validate(nil)
+}
+
+func (in *ExecuteSubPlanInput) validate(outer []*Planner) error {
 	if in == nil {
 		return fmt.Errorf("%w: input is nil", bind.ErrInvalidRequest)
 	}
@@ -1410,7 +1415,11 @@ func (in *ExecuteSubPlanInput) Validate() error {
 		return fmt.Errorf("%w: plan is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := in.Plan.Validate(); err != nil {
+	if slices.Contains(outer, in.Plan) {
+		return fmt.Errorf("%w: plan contains itself", bind.ErrInvalidRequest)
+	}
+
+	if err := in.Plan.validate(outer); err != nil {
 		return fmt.Errorf("plan: %w", err)
 	}
 

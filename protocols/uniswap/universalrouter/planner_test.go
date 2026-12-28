@@ -385,6 +385,47 @@ func TestPlannerAppendSubPlan(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 }
 
+func TestPlannerRejectsASubPlanContainingItself(t *testing.T) {
+	sweep := NewSweepInput(testTokenA, MsgSender(), big.NewInt(0))
+
+	self := NewPlanner().Append(sweep)
+	self.AppendSubPlan(self, true)
+	err := self.Validate()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "steps[1] EXECUTE_SUB_PLAN: invalid request: plan contains itself")
+	_, _, err = self.Encode()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+
+	a := NewPlanner().Append(sweep)
+	b := NewPlanner().AppendSubPlan(a, false)
+	c := NewPlanner().Append(sweep).AppendSubPlan(b, false)
+	a.AppendSubPlan(c, false)
+	err = NewPlanner().AppendSubPlan(a, false).Validate()
+	require.EqualError(t, err, "steps[0] EXECUTE_SUB_PLAN: plan: steps[1] EXECUTE_SUB_PLAN: plan: steps[1] EXECUTE_SUB_PLAN: plan: steps[0] EXECUTE_SUB_PLAN: invalid request: plan contains itself")
+
+	shared := NewPlanner().Append(sweep)
+	nested := NewPlanner().AppendSubPlan(shared, false)
+	plan := NewPlanner().AppendSubPlan(shared, true).AppendSubPlan(nested, false).AppendSubPlan(shared, false)
+	commands, inputs, err := plan.Encode()
+	require.NoError(t, err)
+	decoded, err := DecodePlanner(commands, inputs)
+	require.NoError(t, err)
+	require.Equal(t, []Command{CommandExecuteSubPlan, CommandSweep, CommandExecuteSubPlan, CommandExecuteSubPlan, CommandSweep, CommandExecuteSubPlan, CommandSweep}, decoded.Commands())
+
+	deep := NewPlanner().Append(sweep)
+	for range 8 {
+		deep = NewPlanner().AppendSubPlan(deep, false)
+	}
+	deepCommands, deepInputs, err := deep.Encode()
+	require.NoError(t, err)
+	decoded, err = DecodePlanner(deepCommands, deepInputs)
+	require.NoError(t, err)
+	againCommands, againInputs, err := decoded.Encode()
+	require.NoError(t, err)
+	require.Equal(t, deepCommands, againCommands)
+	require.Equal(t, deepInputs, againInputs)
+}
+
 func TestPlannerCloneIsIndependent(t *testing.T) {
 	token := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
 	wrap := NewWrapETHInput(AddressThis(), big.NewInt(1))
@@ -448,8 +489,10 @@ func TestPlannerDeepCloneSharesNothing(t *testing.T) {
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
 	require.ErrorContains(t, err, "universalrouter: deepClone: ")
 	var nilPlan *Planner
-	_, err = nilPlan.DeepClone()
+	clone, err := nilPlan.DeepClone()
+	require.Nil(t, clone)
 	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	require.EqualError(t, err, "universalrouter: deepClone: invalid request: plan is nil")
 }
 
 func TestPlannerLenCommandsHas(t *testing.T) {
@@ -504,4 +547,47 @@ func TestPlanValidateRejectsUnsupportedAllowRevert(t *testing.T) {
 	decoded, err := DecodePlanner([]byte{0x84}, [][]byte{data})
 	require.NoError(t, err)
 	require.True(t, decoded.Steps[0].AllowRevert)
+}
+
+func TestV3PathDirectionForExactInAndExactOut(t *testing.T) {
+	fees := []*big.Int{big.NewInt(500), big.NewInt(3000)}
+	inPath, err := v3.EncodePath([]types.Address{*testTokenA, *testTokenB, *testTokenC}, fees)
+	require.NoError(t, err)
+	outPath, err := v3.EncodePath([]types.Address{*testTokenC, *testTokenB, *testTokenA}, []*big.Int{fees[1], fees[0]})
+	require.NoError(t, err)
+
+	plan := NewPlanner().
+		Append(NewV3SwapExactInInput(MsgSender(), big.NewInt(100), big.NewInt(90), inPath, true, nil)).
+		Append(NewV3SwapExactOutInput(MsgSender(), big.NewInt(90), big.NewInt(100), outPath, true, nil))
+	commands, inputs, err := plan.Encode()
+	require.NoError(t, err)
+	decoded, err := DecodePlanner(commands, inputs)
+	require.NoError(t, err)
+
+	for i, tc := range []struct {
+		first, last *types.Address
+		fees        []int64
+	}{
+		{testTokenA, testTokenC, []int64{500, 3000}},
+		{testTokenC, testTokenA, []int64{3000, 500}},
+	} {
+		var path []byte
+		switch in := decoded.Steps[i].Input.(type) {
+		case *V3SwapExactInInput:
+			path = in.Path
+		case *V3SwapExactOutInput:
+			path = in.Path
+		}
+		tokens, hopFees, err := v3.DecodePath(path)
+		require.NoError(t, err)
+		require.True(t, tokens[0].Equal(tc.first), i)
+		require.True(t, tokens[2].Equal(tc.last), i)
+		require.True(t, tokens[1].Equal(testTokenB), i)
+		require.Equal(t, tc.fees, []int64{hopFees[0].Int64(), hopFees[1].Int64()}, i)
+	}
+
+	againCommands, againInputs, err := decoded.Encode()
+	require.NoError(t, err)
+	require.Equal(t, commands, againCommands)
+	require.Equal(t, inputs, againInputs)
 }

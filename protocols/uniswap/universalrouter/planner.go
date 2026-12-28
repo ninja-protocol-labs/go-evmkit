@@ -74,7 +74,7 @@ func (p *Planner) AppendSubPlan(sub *Planner, allowRevert bool) *Planner {
 	return p
 }
 
-// Clone returns a plan with its own step list and cloned sub-plans, but other inputs and their big.Int and slice fields stay shared, so replace an input rather than change it, or use DeepClone.
+// Clone returns a plan with its own step list and cloned sub-plans, never returning for a plan that contains itself (Validate rejects one), but other inputs and their big.Int and slice fields stay shared, so replace an input rather than change it, or use DeepClone.
 func (p *Planner) Clone() *Planner {
 	if p == nil {
 		return nil
@@ -91,6 +91,9 @@ func (p *Planner) Clone() *Planner {
 
 // DeepClone returns a plan sharing no memory with p by encoding p and decoding the result, so p must pass Validate.
 func (p *Planner) DeepClone() (*Planner, error) {
+	if p == nil {
+		return nil, fmt.Errorf("universalrouter: deepClone: %w: plan is nil", bind.ErrInvalidRequest)
+	}
 	commands, inputs, err := p.Encode()
 	if err != nil {
 		return nil, fmt.Errorf("universalrouter: deepClone: %w", err)
@@ -110,7 +113,7 @@ func (p *Planner) Len() int {
 	return len(p.Steps)
 }
 
-// Commands returns every command depth first, listing each EXECUTE_SUB_PLAN followed by the commands inside it.
+// Commands returns every command depth first, listing each EXECUTE_SUB_PLAN followed by the commands inside it, and never returns for a plan that contains itself.
 func (p *Planner) Commands() []Command {
 	if p == nil {
 		return nil
@@ -133,8 +136,12 @@ func (p *Planner) Has(cmd Command) bool {
 	return slices.Contains(p.Commands(), cmd)
 }
 
-// Validate checks every step's input and rejects the allow-revert flag on a command without SupportsAllowRevert, reporting the first failure with its index and command.
+// Validate checks every step's input, rejects the allow-revert flag on a command without SupportsAllowRevert and a sub-plan that contains its own plan, reporting the first failure with its index and command.
 func (p *Planner) Validate() error {
+	return p.validate(nil)
+}
+
+func (p *Planner) validate(outer []*Planner) error {
 	if p == nil {
 		return fmt.Errorf("%w: plan is nil", bind.ErrInvalidRequest)
 	}
@@ -148,7 +155,13 @@ func (p *Planner) Validate() error {
 			return fmt.Errorf("%w: steps[%d] input is nil", bind.ErrInvalidRequest, i)
 		}
 
-		if err := s.Input.Validate(); err != nil {
+		var err error
+		if sub, ok := s.Input.(*ExecuteSubPlanInput); ok {
+			err = sub.validate(append(outer, p))
+		} else {
+			err = s.Input.Validate()
+		}
+		if err != nil {
 			return fmt.Errorf("steps[%d] %s: %w", i, s.Input.Command(), err)
 		}
 

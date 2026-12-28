@@ -64,7 +64,7 @@ func (r *WrapperReader) GetLastRequestID(ctx context.Context, opts *bind.CallOpt
 	return out, nil
 }
 
-// CalculateRequestPrice returns the LINK price in juels at the call's gas price, so set opts.GasPrice or use EstimateRequestPrice.
+// CalculateRequestPrice returns the LINK price in juels at the eth_call's tx.gasprice, which the node picks and may be 0, so quote with EstimateRequestPrice at the gas price the request will pay.
 func (r *WrapperReader) CalculateRequestPrice(ctx context.Context, opts *bind.CallOptions, req *RequestPriceRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("vrf: calculateRequestPrice: %w", err)
@@ -88,7 +88,7 @@ func (r *WrapperReader) CalculateRequestPrice(ctx context.Context, opts *bind.Ca
 	return out, nil
 }
 
-// CalculateRequestPriceNative returns the native price in wei at the call's gas price, so set opts.GasPrice or use EstimateRequestPriceNative.
+// CalculateRequestPriceNative returns the native price in wei at the eth_call's tx.gasprice, which the node picks and may be 0, so quote with EstimateRequestPriceNative at the gas price the request will pay.
 func (r *WrapperReader) CalculateRequestPriceNative(ctx context.Context, opts *bind.CallOptions, req *RequestPriceRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("vrf: calculateRequestPriceNative: %w", err)
@@ -392,7 +392,7 @@ func (r *WrapperReader) CheckPaymentMode(ctx context.Context, opts *bind.CallOpt
 	return nil
 }
 
-// CallRequestRandomWordsInNative simulates requestRandomWordsInNative from opts.From, which is required, sending req.Amount as value, so opts.Value must be nil.
+// CallRequestRandomWordsInNative simulates requestRandomWordsInNative from opts.From, which is required, sending req.Amount as value, so opts.Value must be nil; the call runs at the node's tx.gasprice, so size req.Amount with EstimateRequestPriceNative at the price the real tx pays.
 func (r *WrapperReader) CallRequestRandomWordsInNative(ctx context.Context, opts *bind.CallOptions, req *RequestRandomWordsInNativeRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("vrf: callRequestRandomWordsInNative: %w", err)
