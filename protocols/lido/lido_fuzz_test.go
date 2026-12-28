@@ -121,6 +121,24 @@ func FuzzDecodersDoNotPanic(f *testing.F) {
 		if v, err := DecodeStETH(data); err != nil {
 			require.Nil(t, v)
 		}
+		if v, err := DecodeRequestWithdrawals(data); err != nil {
+			require.Nil(t, v)
+		}
+		if v, err := DecodeGetWithdrawalStatus(data); err != nil {
+			require.Nil(t, v)
+		}
+		if v, err := DecodeGetClaimableEther(data); err != nil {
+			require.Nil(t, v)
+		}
+		if v, err := DecodeFindCheckpointHints(data); err != nil {
+			require.Nil(t, v)
+		}
+		if v, err := DecodeIsPaused(data); err != nil {
+			require.False(t, v)
+		}
+		if v, err := DecodeWSTETH(data); err != nil {
+			require.Nil(t, v)
+		}
 	})
 }
 
@@ -129,6 +147,8 @@ func FuzzDecodeErrorDoesNotPanic(f *testing.F) {
 	f.Add([]byte{})
 	f.Add([]byte{0x08, 0xc3, 0x79, 0xa0})
 	f.Add(append([]byte{0x08, 0xc3, 0x79, 0xa0}, make([]byte, 64)...))
+	f.Add([]byte{0xb8, 0x9b, 0x87, 0xc8})
+	f.Add(append([]byte{0x23, 0x29, 0x5f, 0x0e}, make([]byte, 64)...))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		err := DecodeError(data)
@@ -140,6 +160,9 @@ func FuzzDecodeErrorDoesNotPanic(f *testing.F) {
 		for _, sentinel := range revertReasons {
 			found = found || errors.Is(err, sentinel)
 		}
+		for _, sentinel := range withdrawalQueueErrors {
+			found = found || errors.Is(err, sentinel)
+		}
 		require.True(t, found)
 	})
 }
@@ -149,13 +172,19 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 	f.Add(uint8(0), []byte{}, []byte{})
 	f.Add(uint8(1), make([]byte, 64), make([]byte, 32))
 	f.Add(uint8(2), make([]byte, 32), make([]byte, 192))
+	f.Add(uint8(3), make([]byte, 96), make([]byte, 64))
+	f.Add(uint8(4), make([]byte, 64), make([]byte, 96))
+	f.Add(uint8(5), make([]byte, 96), make([]byte, 32))
 
 	f.Fuzz(func(t *testing.T, which uint8, topicsRaw, data []byte) {
 		topic0 := []string{
 			"0x96a25c8ce0baabc1fdefd93e9ed25d8e092a3332f3aa9a41722b5697231d1d1a",
 			"0x9d9c909296d9c674451c0c24f02cb64981eb3b727f99865939192f880a755dcb",
 			"0xff08c3ef606d198e316ef5b822193c489965899eb4e3c248cea1a4626c3eda50",
-		}[which%3]
+			"0xf0cb471f23fb74ea44b8252eb1881a2dca546288d9f6e90d1a0e82fe0ed342ab",
+			"0x197874c72af6a06fb0aa4fab45fd39c7cb61ac0992159872dc3295207da7e9eb",
+			"0x6ad26c5e238e7d002799f9a5db07e81ef14e37386ae03496d7a7ef04713e145b",
+		}[which%6]
 		topics := []types.Hash{*types.MustNewHashFromHex(topic0)}
 		for len(topicsRaw) >= 32 && len(topics) < 4 {
 			topics = append(topics, *types.NewHashFromBytes(topicsRaw[:32]))
@@ -178,5 +207,116 @@ func FuzzExtractEventsDoNotPanic(f *testing.F) {
 			require.Nil(t, rebases)
 		}
 		require.LessOrEqual(t, len(rebases), 1)
+		requested, err := ExtractWithdrawalRequested(logs)
+		if err != nil {
+			require.Nil(t, requested)
+		}
+		require.LessOrEqual(t, len(requested), 1)
+		finalized, err := ExtractWithdrawalsFinalized(logs)
+		if err != nil {
+			require.Nil(t, finalized)
+		}
+		require.LessOrEqual(t, len(finalized), 1)
+		claimed, err := ExtractWithdrawalClaimed(logs)
+		if err != nil {
+			require.Nil(t, claimed)
+		}
+		require.LessOrEqual(t, len(claimed), 1)
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzRequestWithdrawalsRoundTrip$' -fuzztime=10s ./protocols/lido
+func FuzzRequestWithdrawalsRoundTrip(f *testing.F) {
+	f.Add([]byte{0x03, 0xe8}, []byte{0x07, 0xd0}, []byte{0xbe, 0xef}, uint8(2), false)
+	f.Add(make([]byte, 33), []byte{}, make([]byte, 20), uint8(1), true)
+	f.Add([]byte{}, []byte{}, []byte{}, uint8(0), false)
+
+	f.Fuzz(func(t *testing.T, firstRaw, secondRaw, ownerRaw []byte, count uint8, negative bool) {
+		if len(firstRaw) > 40 {
+			firstRaw = firstRaw[:40]
+		}
+		if len(secondRaw) > 32 {
+			secondRaw = secondRaw[:32]
+		}
+		if len(ownerRaw) > 20 {
+			ownerRaw = ownerRaw[:20]
+		}
+		queue := types.MustNewAddressFromHex("0x889edC2eDab5f40e902b864aD4d7AdE8E412F9B1")
+		owner := types.NewAddressFromBytes(ownerRaw)
+		first := new(big.Int).SetBytes(firstRaw)
+		if negative {
+			first.Neg(first)
+		}
+		amounts := []*big.Int{first, new(big.Int).SetBytes(secondRaw)}[:count%3]
+
+		err := NewRequestWithdrawalsRequest(queue, amounts, owner).Validate()
+		if len(amounts) == 0 || first.Sign() < 0 || first.BitLen() > 256 {
+			require.ErrorIs(t, err, bind.ErrInvalidRequest)
+			return
+		}
+		require.NoError(t, err)
+
+		calldata, err := EncodeRequestWithdrawals(amounts, owner)
+		require.NoError(t, err)
+		vals, err := requestWithdrawalsFn.DecodeCall(calldata)
+		require.NoError(t, err)
+		decoded := vals[0].([]any)
+		require.Len(t, decoded, len(amounts))
+		for i := range amounts {
+			require.Zero(t, amounts[i].Cmp(decoded[i].(*big.Int)))
+		}
+		require.True(t, owner.Equal(vals[1].(*types.Address)))
+
+		wst, err := EncodeRequestWithdrawalsWstETH(amounts, owner)
+		require.NoError(t, err)
+		require.Equal(t, calldata[4:], wst[4:])
+	})
+}
+
+// go test -run '^$' -fuzz '^FuzzClaimWithdrawalsRequestRoundTrip$' -fuzztime=10s ./protocols/lido
+func FuzzClaimWithdrawalsRequestRoundTrip(f *testing.F) {
+	f.Add([]byte{0x07}, []byte{0x03}, uint8(1), uint8(1), []byte{0xbe, 0xef})
+	f.Add(make([]byte, 33), []byte{}, uint8(2), uint8(1), make([]byte, 20))
+	f.Add([]byte{}, []byte{}, uint8(0), uint8(0), []byte{})
+
+	f.Fuzz(func(t *testing.T, idRaw, hintRaw []byte, ids, hints uint8, recipientRaw []byte) {
+		if len(idRaw) > 40 {
+			idRaw = idRaw[:40]
+		}
+		if len(hintRaw) > 32 {
+			hintRaw = hintRaw[:32]
+		}
+		if len(recipientRaw) > 20 {
+			recipientRaw = recipientRaw[:20]
+		}
+		queue := types.MustNewAddressFromHex("0x889edC2eDab5f40e902b864aD4d7AdE8E412F9B1")
+		recipient := types.NewAddressFromBytes(recipientRaw)
+		id := new(big.Int).SetBytes(idRaw)
+		hint := new(big.Int).SetBytes(hintRaw)
+		requestIDs := []*big.Int{id, id, id}[:ids%4]
+		hintList := []*big.Int{hint, hint, hint}[:hints%4]
+
+		err := NewClaimWithdrawalsToRequest(queue, requestIDs, hintList, recipient).Validate()
+		if len(requestIDs) == 0 || len(hintList) != len(requestIDs) || id.BitLen() > 256 {
+			require.ErrorIs(t, err, bind.ErrInvalidRequest)
+			require.ErrorIs(t, NewClaimWithdrawalsRequest(queue, requestIDs, hintList).Validate(), bind.ErrInvalidRequest)
+			return
+		}
+		require.NoError(t, err)
+		require.NoError(t, NewClaimWithdrawalsRequest(queue, requestIDs, hintList).Validate())
+
+		calldata, err := EncodeClaimWithdrawalsTo(requestIDs, hintList, recipient)
+		require.NoError(t, err)
+		vals, err := claimWithdrawalsToFn.DecodeCall(calldata)
+		require.NoError(t, err)
+		decodedIDs := vals[0].([]any)
+		decodedHints := vals[1].([]any)
+		require.Len(t, decodedIDs, len(requestIDs))
+		require.Len(t, decodedHints, len(hintList))
+		for i := range requestIDs {
+			require.Zero(t, id.Cmp(decodedIDs[i].(*big.Int)))
+			require.Zero(t, hint.Cmp(decodedHints[i].(*big.Int)))
+		}
+		require.True(t, recipient.Equal(vals[2].(*types.Address)))
 	})
 }
