@@ -327,6 +327,7 @@ func TestSimulateRejectsMalformedResults(t *testing.T) {
 			require.Nil(t, results)
 			require.ErrorContains(t, err, "bind: simulate: ")
 			require.ErrorContains(t, err, tc.wantErr)
+			require.ErrorIs(t, err, rpc.ErrInvalidResponse)
 		})
 	}
 }
@@ -446,7 +447,7 @@ func TestSimulateElementInBatchWithFeeHistoryAndNonce(t *testing.T) {
 	require.Equal(t, "0x7", nonce)
 }
 
-func TestSimulateElementInBatchRejectsCallCountMismatch(t *testing.T) {
+func TestSimulateElementInBatchLeavesCallCountToCaller(t *testing.T) {
 	from, err := types.NewAddressFromHex("0x1111111111111111111111111111111111111111")
 	require.NoError(t, err)
 
@@ -462,9 +463,8 @@ func TestSimulateElementInBatchRejectsCallCountMismatch(t *testing.T) {
 	var results SimulateResults
 	sim, err := SimulateElement("sim", nil, []SimulateCall{NewSimulateCall(from, nil, nil, nil), NewSimulateCall(from, nil, nil, nil)}, &results)
 	require.NoError(t, err)
-	err = rpc.NewClient(srv.URL).Batch(t.Context(), rpc.Elements{sim})
-	require.ErrorContains(t, err, "bind: simulate: rpc: invalid response: 1 call results, not 2")
-	require.Nil(t, results.Calls)
+	require.NoError(t, rpc.NewClient(srv.URL).Batch(t.Context(), rpc.Elements{sim}))
+	require.Len(t, results.Calls, 1)
 }
 
 func TestSimulateResultsDecodesWithoutExpectedCount(t *testing.T) {
@@ -477,4 +477,24 @@ func TestSimulateResultsDecodesWithoutExpectedCount(t *testing.T) {
 	require.Equal(t, uint64(3), results.Calls[2].GasUsed)
 	require.Error(t, results.Calls[2].Error)
 	require.Error(t, json.Unmarshal([]byte(`null`), &results))
+}
+
+func TestSimulateElementSendsCanonicalBlockObject(t *testing.T) {
+	from := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	hash := "0x00000000000000000000000000000000000000000000000000000000000000cc"
+	var results SimulateResults
+	e, err := SimulateElement("sim", NewSimulateOptions().WithBlock(hash).WithRequireCanonical(), []SimulateCall{NewSimulateCall(from, nil, nil, nil)}, &results)
+	require.NoError(t, err)
+	params, ok := e.Params.([]any)
+	require.True(t, ok)
+	require.Equal(t, rpc.NewCanonicalBlockRef(hash), params[1])
+
+	e, err = SimulateElement("sim", NewSimulateOptions().WithBlock(hash), []SimulateCall{NewSimulateCall(from, nil, nil, nil)}, &results)
+	require.NoError(t, err)
+	require.Equal(t, hash, e.Params.([]any)[1])
+
+	for _, b := range []string{"", "latest", "0x10"} {
+		_, err = SimulateElement("sim", NewSimulateOptions().WithBlock(b).WithRequireCanonical(), []SimulateCall{NewSimulateCall(from, nil, nil, nil)}, &results)
+		require.ErrorIs(t, err, ErrInvalidOptions, b)
+	}
 }

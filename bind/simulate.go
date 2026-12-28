@@ -16,8 +16,10 @@ import (
 
 // SimulateOptions configures Simulate; a nil *SimulateOptions means latest block and no flags.
 type SimulateOptions struct {
-	// Block is the parent block tag or hex number; empty means rpc.BlockTagLatest.
+	// Block is the parent block tag, hex number or hash; empty means rpc.BlockTagLatest.
 	Block string
+	// RequireCanonical sends Block as an EIP-1898 object with requireCanonical, so Block must be a block hash.
+	RequireCanonical bool
 	// StateOverride is applied before the first call; nil omits it.
 	StateOverride *rpc.StateOverride
 	// TraceTransfers adds a synthetic Transfer log for every native value transfer.
@@ -35,6 +37,23 @@ func NewSimulateOptions() *SimulateOptions {
 func (o *SimulateOptions) WithBlock(tag string) *SimulateOptions {
 	o.Block = tag
 	return o
+}
+
+// WithRequireCanonical sets RequireCanonical in place and returns o.
+func (o *SimulateOptions) WithRequireCanonical() *SimulateOptions {
+	o.RequireCanonical = true
+	return o
+}
+
+// BlockParam returns the eth_simulateV1 block argument for o, the same way CallOptions.BlockParam does.
+func (o *SimulateOptions) BlockParam() (any, error) {
+	if o == nil {
+		return rpc.BlockTagLatest, nil
+	}
+
+	opt := NewCallOptions().WithBlock(o.Block)
+	opt.RequireCanonical = o.RequireCanonical
+	return opt.BlockParam()
 }
 
 // WithStateOverride sets StateOverride in place and returns o.
@@ -107,30 +126,24 @@ type SimulateResult struct {
 	Error error
 }
 
-// SimulateResults decodes an eth_simulateV1 response into one SimulateResult per call; SimulateElement records how many calls were sent.
+// SimulateResults decodes an eth_simulateV1 response into one SimulateResult per call.
 type SimulateResults struct {
 	Calls []SimulateResult
-
-	calls int
 }
 
-// UnmarshalJSON decodes the single simulated block, failing if its call count differs from the one SimulateElement recorded.
+// UnmarshalJSON decodes the single simulated block.
 func (r *SimulateResults) UnmarshalJSON(data []byte) error {
 	var blocks []jsontext.Value
 	if err := json.Unmarshal(data, &blocks); err != nil {
-		return fmt.Errorf("bind: simulate: %w", err)
+		return fmt.Errorf("bind: simulate: %w: %w", rpc.ErrInvalidResponse, err)
 	}
 	if len(blocks) != 1 {
-		return fmt.Errorf("bind: simulate: %d blocks, not 1", len(blocks))
+		return fmt.Errorf("bind: simulate: %w: %d blocks, not 1", rpc.ErrInvalidResponse, len(blocks))
 	}
 	var block rpc.SimulatedBlock
 	if err := block.UnmarshalJSON(blocks[0]); err != nil {
-		return fmt.Errorf("bind: simulate: %w", err)
+		return fmt.Errorf("bind: simulate: %w: %w", rpc.ErrInvalidResponse, err)
 	}
-	if r.calls > 0 && len(block.Calls) != r.calls {
-		return fmt.Errorf("bind: simulate: %w: %d call results, not %d", rpc.ErrInvalidResponse, len(block.Calls), r.calls)
-	}
-
 	results := make([]SimulateResult, len(block.Calls))
 	for i := range block.Calls {
 		results[i] = SimulateResult{
@@ -147,7 +160,7 @@ func (r *SimulateResults) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// SimulateElement validates opts and calls and builds the eth_simulateV1 element decoding into result, for sending in an rpc batch.
+// SimulateElement validates opts and calls and builds the eth_simulateV1 element decoding into result, for sending in an rpc batch; check len(result.Calls) against len(calls) afterwards, as Simulate does.
 func SimulateElement(id string, opts *SimulateOptions, calls []SimulateCall, result *SimulateResults) (rpc.Element, error) {
 	if result == nil {
 		return rpc.Element{}, fmt.Errorf("bind: simulate: %w: result is nil", ErrInvalidRequest)
@@ -158,6 +171,10 @@ func SimulateElement(id string, opts *SimulateOptions, calls []SimulateCall, res
 	}
 	if err := opts.StateOverride.Validate(); err != nil {
 		return rpc.Element{}, fmt.Errorf("bind: simulate: %w: %w", ErrInvalidOptions, err)
+	}
+	block, err := opts.BlockParam()
+	if err != nil {
+		return rpc.Element{}, fmt.Errorf("bind: simulate: %w", err)
 	}
 
 	if len(calls) == 0 {
@@ -192,13 +209,7 @@ func SimulateElement(id string, opts *SimulateOptions, calls []SimulateCall, res
 		payload.WithValidation()
 	}
 
-	block := opts.Block
-	if block == "" {
-		block = rpc.BlockTagLatest
-	}
-
 	result.Calls = nil
-	result.calls = len(calls)
 	return rpc.NewElement(id, rpc.MethodETHSimulateV1, []any{payload, block}, result), nil
 }
 

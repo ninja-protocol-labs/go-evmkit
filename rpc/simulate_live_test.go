@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"math/big"
 	"strings"
 	"testing"
@@ -295,4 +296,25 @@ func (s *SimulateV1Suite) Test05BlockOverridesSetHeaderFields() {
 	s.T().Logf("SimulateV1 chain %d Test05BlockOverridesSetHeaderFields Result", s.ChainID)
 	s.T().Logf("\tlatest %d at %d -> simulated %d at %d", latest.Number, latest.Timestamp, blocks[0].Number, blocks[0].Timestamp)
 	s.T().Logf("\tgasLimit %d, miner %s, baseFee %s", blocks[0].GasLimit, blocks[0].Miner, blocks[0].BaseFeePerGas)
+}
+
+func (s *SimulateV1Suite) Test06CanonicalBlockRefPinsTheParent() {
+	var latest core.Block
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHGetBlockByNumber(uuid.New().String(), BlockTagLatest, false, &latest)))
+	payload := NewSimulateRequest(*NewSimulateBlock(*NewCallArgs(s.owner.String(), "", "").WithTo(s.recipient.String())))
+
+	var blocks []SimulatedBlock
+	s.Require().NoError(s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, NewCanonicalBlockRef(latest.Hash.String()), &blocks)))
+	s.Require().Len(blocks, 1)
+	s.Require().Equal(latest.Number+1, blocks[0].Number)
+	s.Require().True(blocks[0].ParentHash.Equal(latest.Hash))
+
+	var unknown []SimulatedBlock
+	err := s.client.Call(s.T().Context(), ETHSimulateV1(uuid.New().String(), payload, NewCanonicalBlockRef("0x"+strings.Repeat("ab", 32)), &unknown))
+	_, isResponse := errors.AsType[*ResponseError](err)
+	s.Require().True(isResponse, "unknown canonical hash: %v", err)
+
+	s.T().Logf("SimulateV1 chain %d Test06CanonicalBlockRefPinsTheParent Result", s.ChainID)
+	s.T().Logf("\tparent %d (%s) as {blockHash, requireCanonical: true} -> simulated %d", latest.Number, latest.Hash, blocks[0].Number)
+	s.T().Logf("\tunknown hash: %v", err)
 }

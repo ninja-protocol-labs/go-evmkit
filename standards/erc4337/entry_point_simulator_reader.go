@@ -125,6 +125,7 @@ func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context
 		from = new(types.Address)
 	}
 	simulate := bind.NewSimulateOptions().WithBlock(opts.Block).WithStateOverride(simOpts.StateOverride)
+	simulate.RequireCanonical = opts.RequireCanonical
 
 	var lo uint64
 	hi := op.CallGasLimit.Uint64()
@@ -173,13 +174,19 @@ func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context
 		}
 		var event *UserOperationEvent
 		for i := range events {
-			if events[i].Contract.Equal(req.Contract) && events[i].Sender.Equal(op.Sender) {
-				event = &events[i]
-				break
+			if !events[i].Contract.Equal(req.Contract) ||
+				!events[i].Sender.Equal(op.Sender) ||
+				events[i].Nonce == nil ||
+				events[i].Nonce.Cmp(op.Nonce) != 0 {
+				continue
 			}
+			if event != nil {
+				return nil, fmt.Errorf("erc4337: estimateUserOperationGas: simulateHandleOp: %w: more than one UserOperationEvent for %s nonce %s", rpc.ErrInvalidResponse, op.Sender, op.Nonce)
+			}
+			event = &events[i]
 		}
 		if event == nil {
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for %s", op.Sender)
+			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for %s nonce %s", op.Sender, op.Nonce)
 		}
 
 		if event.Success {
@@ -192,9 +199,9 @@ func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context
 				return nil, fmt.Errorf("erc4337: estimateUserOperationGas: %w", err)
 			}
 			var reason []byte
-			for _, r := range reasons {
-				if r.Contract.Equal(req.Contract) && r.Sender.Equal(op.Sender) {
-					reason = r.RevertReason
+			for _, rs := range reasons {
+				if rs.Contract.Equal(req.Contract) && rs.UserOpHash != nil && event.UserOpHash != nil && *rs.UserOpHash == *event.UserOpHash {
+					reason = rs.RevertReason
 					break
 				}
 			}

@@ -39,9 +39,22 @@ type BlockOverrides struct {
 	Withdrawals   []core.Withdrawal
 }
 
-// NewSimulateRequest returns an eth_simulateV1 payload simulating blocks in order.
+// NewSimulateRequest returns an eth_simulateV1 payload simulating blocks in order; it copies the block list but shares each block's calls and overrides, so use Clone before handing it to another goroutine.
 func NewSimulateRequest(blocks ...SimulateBlock) *SimulateRequest {
 	return &SimulateRequest{BlockStateCalls: append([]SimulateBlock{}, blocks...)}
+}
+
+// Clone returns a deep copy of r that shares nothing with it; nil clones to nil.
+func (r *SimulateRequest) Clone() *SimulateRequest {
+	if r == nil {
+		return nil
+	}
+	c := *r
+	c.BlockStateCalls = make([]SimulateBlock, len(r.BlockStateCalls))
+	for i := range r.BlockStateCalls {
+		c.BlockStateCalls[i] = *r.BlockStateCalls[i].Clone()
+	}
+	return &c
 }
 
 // WithTraceTransfers makes the node report native transfers as ERC-7528 logs.
@@ -62,11 +75,30 @@ func (r *SimulateRequest) WithReturnFullTransactions() *SimulateRequest {
 	return r
 }
 
-// NewSimulateBlock returns a simulated block running calls in order.
+// NewSimulateBlock returns a simulated block running calls in order; it copies the call list but shares each call's access and authorization lists.
 func NewSimulateBlock(calls ...CallArgs) *SimulateBlock {
 	return &SimulateBlock{
 		Calls: append([]CallArgs{}, calls...),
 	}
+}
+
+// Clone returns a deep copy of b, its overrides and calls included; nil clones to nil.
+func (b *SimulateBlock) Clone() *SimulateBlock {
+	if b == nil {
+		return nil
+	}
+
+	c := NewSimulateBlock().WithBlockOverrides(b.BlockOverrides.Clone())
+	if b.StateOverrides != nil {
+		c.StateOverrides = b.StateOverrides.Clone()
+	}
+	if b.Calls != nil {
+		c.Calls = make([]CallArgs, len(b.Calls))
+		for i := range b.Calls {
+			c.Calls[i] = *b.Calls[i].Clone()
+		}
+	}
+	return c
 }
 
 // WithBlockOverrides sets the block's header overrides.
@@ -79,6 +111,45 @@ func (b *SimulateBlock) WithBlockOverrides(o *BlockOverrides) *SimulateBlock {
 func (b *SimulateBlock) WithStateOverrides(o *StateOverride) *SimulateBlock {
 	b.StateOverrides = o
 	return b
+}
+
+// Clone returns a deep copy of o; nil clones to nil.
+func (o *BlockOverrides) Clone() *BlockOverrides {
+	if o == nil {
+		return nil
+	}
+	c := NewBlockOverrides()
+	if o.Number != nil {
+		c.Number = new(*o.Number)
+	}
+	if o.Time != nil {
+		c.Time = new(*o.Time)
+	}
+	if o.GasLimit != nil {
+		c.GasLimit = new(*o.GasLimit)
+	}
+	if o.FeeRecipient != nil {
+		c.FeeRecipient = o.FeeRecipient.Copy()
+	}
+	if o.PrevRandao != nil {
+		c.PrevRandao = o.PrevRandao.Copy()
+	}
+	if o.BaseFeePerGas != nil {
+		c.BaseFeePerGas = new(big.Int).Set(o.BaseFeePerGas)
+	}
+	if o.BlobBaseFee != nil {
+		c.BlobBaseFee = new(big.Int).Set(o.BlobBaseFee)
+	}
+	if o.Withdrawals != nil {
+		c.Withdrawals = make([]core.Withdrawal, len(o.Withdrawals))
+		for i, w := range o.Withdrawals {
+			c.Withdrawals[i] = w
+			if w.Address != nil {
+				c.Withdrawals[i].Address = w.Address.Copy()
+			}
+		}
+	}
+	return c
 }
 
 // NewBlockOverrides returns empty header overrides that keep every node default.

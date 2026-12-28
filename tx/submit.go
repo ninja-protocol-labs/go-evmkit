@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
@@ -94,6 +95,9 @@ func Sign(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core
 	if err != nil {
 		return nil, err
 	}
+	if v := reflect.ValueOf(txn); txn == nil || (v.Kind() == reflect.Pointer && v.IsNil()) {
+		return nil, fmt.Errorf("tx: sign: builder %T returned no transaction and no error", b)
+	}
 	if err = txn.Validate(signer); err != nil {
 		return nil, fmt.Errorf("tx: sign: %w", err)
 	}
@@ -111,7 +115,7 @@ func Sign(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core
 	return txn, nil
 }
 
-// Submit signs cfg through Sign and broadcasts it, so call Build, Sign, EncodeRLP and Broadcast individually to stop partway.
+// Submit signs cfg through Sign and broadcasts it, so call Build, Sign, EncodeRLP and Broadcast individually to stop partway; an error may still mean the tx reached the node, so check errors.As for *BroadcastError (Hash) and *HashMismatchError (Computed) before treating it as unsent.
 func Submit(ctx context.Context, c rpc.Client, b Builder, cfg Configurator, s core.Signer) (*types.Hash, error) {
 	txn, err := Sign(ctx, c, b, cfg, s)
 	if err != nil {

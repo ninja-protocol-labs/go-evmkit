@@ -647,3 +647,29 @@ func TestReceiptFeePropagatesOperatorFeeError(t *testing.T) {
 	require.True(t, errors.As(err, &rpcErr))
 	require.Nil(t, got)
 }
+
+func TestQuoteTxAndSendMaxValueKeepCanonicalHashOnEveryCall(t *testing.T) {
+	hash := "0x00000000000000000000000000000000000000000000000000000000000000cc"
+	txn := &core.DynamicFeeTx{ChainID: big.NewInt(8453), GasTipCap: big.NewInt(1), GasFeeCap: big.NewInt(100), GasLimit: 21_000, To: types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD"), Value: big.NewInt(1)}
+	word := make([]byte, 32)
+	var sizes []int
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Batch(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, elems rpc.Elements) error {
+		sizes = append(sizes, elems.Len())
+		for i := range elems.Len() {
+			require.Equal(t, rpc.NewCanonicalBlockRef(hash), elems.GetParams(i).([]any)[1])
+			*elems.GetResult(i).(*string) = encoding.Hex.EncodePrefixed(word)
+		}
+		return nil
+	}).Twice()
+
+	opts := bind.NewCallOptions().WithBlock(hash).WithRequireCanonical()
+	got, err := NewGasPriceOracleReader(c).QuoteTx(t.Context(), opts, NewQuoteTxRequest(DefaultGasPriceOracleAddress, txn, 0))
+	require.NoError(t, err)
+	require.Equal(t, hash, got.Block)
+	txn.Value = big.NewInt(10_000_000)
+	_, err = NewGasPriceOracleReader(c).SendMaxValue(t.Context(), opts, NewSendMaxValueRequest(DefaultGasPriceOracleAddress, txn, txn.Value, 25))
+	require.NoError(t, err)
+	require.Equal(t, []int{2, 2}, sizes)
+}
