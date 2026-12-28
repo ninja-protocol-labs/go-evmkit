@@ -76,8 +76,8 @@ func TestSafeUint64EdgePairs(t *testing.T) {
 }
 
 func TestSafeUint64Exhaustive8Bit(t *testing.T) {
-	for a := uint64(0); a < 256; a++ {
-		for b := uint64(0); b < 256; b++ {
+	for a := range uint64(256) {
+		for b := range uint64(256) {
 			hiA, hiB := a<<56, b<<56
 			sum, overflow := SafeAddUint64(hiA, hiB)
 			require.Equal(t, a+b > 255, overflow, "%x + %x", hiA, hiB)

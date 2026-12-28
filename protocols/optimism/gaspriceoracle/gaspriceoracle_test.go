@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"maps"
 	"math/big"
 	"testing"
 
@@ -527,9 +528,7 @@ func TestReceiptFeeReadsOperatorFeeAtReceiptBlock(t *testing.T) {
 			"l1Fee":             "0x64",
 			"logs":              []any{},
 		}
-		for k, v := range fields {
-			raw[k] = v
-		}
+		maps.Copy(raw, fields)
 		receiptJSON, err := json.Marshal(raw)
 		require.NoError(t, err)
 		receipt := new(core.Receipt)

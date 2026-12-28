@@ -586,7 +586,7 @@ func FuzzExecutionFailedNestingUnwraps(f *testing.F) {
 		failedSel := errExecutionFailed.Selector()
 
 		message := inner
-		for i := 0; i < depth; i++ {
+		for i := range depth {
 			packed, err := abi.Pack(errExecutionFailed.Inputs(), new(big.Int).SetUint64(index+uint64(i)), message)
 			require.NoError(t, err)
 			message = append(append([]byte{}, failedSel[:]...), packed...)

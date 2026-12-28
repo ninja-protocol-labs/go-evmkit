@@ -558,10 +558,7 @@ func TestMulDivFullDoesNotMutateInputs(t *testing.T) {
 func TestBigMin(t *testing.T) {
 	for a := int64(-5); a <= 5; a++ {
 		for b := int64(-5); b <= 5; b++ {
-			want := a
-			if b < a {
-				want = b
-			}
+			want := min(b, a)
 			x, y := big.NewInt(a), big.NewInt(b)
 			v := BigMin(x, y)
 			require.Equal(t, want, v.Int64())

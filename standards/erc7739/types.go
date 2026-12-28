@@ -2,6 +2,7 @@ package erc7739
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -31,9 +32,7 @@ func NewContentsDescription(schema eip712.Types, primaryType string) (*ContentsD
 	}
 
 	wrapped := make(eip712.Types, len(schema)+1)
-	for name, fields := range schema {
-		wrapped[name] = fields
-	}
+	maps.Copy(wrapped, schema)
 	wrapped.Append("TypedDataSign",
 		eip712.NewField("contents", primaryType),
 		eip712.NewField("name", "string"),
