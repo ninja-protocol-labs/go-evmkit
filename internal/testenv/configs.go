@@ -99,6 +99,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -239,6 +245,12 @@ var configs = map[NetworkType]map[Network]Config{
 								ConfigPositionManager: "0xa5Aa65Ae1c830d2ae10853CeEa42AE653adB3312",
 							},
 						},
+					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -386,6 +398,12 @@ var configs = map[NetworkType]map[Network]Config{
 							},
 						},
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -527,6 +545,12 @@ var configs = map[NetworkType]map[Network]Config{
 							},
 						},
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -644,6 +668,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -760,6 +790,12 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
+					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -999,6 +1035,12 @@ var configs = map[NetworkType]map[Network]Config{
 							},
 						},
 					},
+					Lido: LidoAddressBook{
+						Locator:         "0xC1d0b3DE6792Bf6b4b37EccdcC24e45978Cfd2Eb",
+						StETH:           "0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84",
+						WstETH:          "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
+						WithdrawalQueue: "0x889edC2eDab5f40e902b864aD4d7AdE8E412F9B1",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1116,6 +1158,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1232,6 +1280,12 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
+					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1367,6 +1421,12 @@ var configs = map[NetworkType]map[Network]Config{
 							},
 						},
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1483,6 +1543,12 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
+					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1601,6 +1667,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -1717,6 +1789,12 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
+					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1840,6 +1918,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -1945,6 +2029,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2049,6 +2139,12 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
+					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2182,6 +2278,12 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 						V4: nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2287,6 +2389,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2391,6 +2499,12 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
+					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2514,6 +2628,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2619,6 +2739,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2723,6 +2849,12 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
+					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2844,6 +2976,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2948,6 +3086,12 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
+					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3054,6 +3198,12 @@ var configs = map[NetworkType]map[Network]Config{
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
 					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -3158,6 +3308,12 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 						V3Markets: nil, // Not supported
 						V4:        nil, // Not supported
+					},
+					Lido: LidoAddressBook{
+						Locator:         "", // Not supported
+						StETH:           "", // Not supported
+						WstETH:          "", // Not supported
+						WithdrawalQueue: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
