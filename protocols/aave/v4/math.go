@@ -280,7 +280,7 @@ func UserTotalDebt(position *UserPosition, drawnIndex *big.Int) (*big.Int, error
 }
 
 // CalculateUserAccountData returns getUserAccountData from the user's reserves like the Spoke: collateral rounded down, debt at full precision, health factor max without debt and risk premium weighted lowest risk first; a collateral or borrowed reserve priced at zero fails with ErrInvalidPrice as the oracle reverts.
-// Each reserve id may appear once, and every row must be read at one block with the config at its position's key.
+// Each reserve id may appear once, and every row must be read at one block with the config at its position's key; a reserve left out (say a failed read dropped) cannot be detected, so treat any failed read as no result.
 func CalculateUserAccountData(reserves []AccountReserve) (*UserAccountData, error) {
 	seen := make(map[string]struct{}, len(reserves))
 	for i := range reserves {

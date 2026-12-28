@@ -681,3 +681,51 @@ func TestTokenizationSpokeCallsRequireFromWithoutRPC(t *testing.T) {
 		}
 	}
 }
+
+func TestTokenizationSpokeInterfacesReachTheV4Checks(t *testing.T) {
+	spoke := types.MustNewAddressFromHex("0x01D7f7B7CE2123192fECC20bd1caF3e4d9e4C10D")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	one := big.NewInt(1)
+	ctx := t.Context()
+	s := NewTokenizationSpoke(mocks.NewClient(t))
+
+	for name, vault := range map[string]erc4626.IERC4626{"spoke": s, "ITokenizationSpoke": ITokenizationSpoke(s)} {
+		for method, call := range map[string]func() (*big.Int, error){
+			"callDeposit": func() (*big.Int, error) {
+				return vault.CallDeposit(ctx, nil, erc4626.NewDepositRequest(spoke, one, user))
+			},
+			"callMint": func() (*big.Int, error) { return vault.CallMint(ctx, nil, erc4626.NewMintRequest(spoke, one, user)) },
+			"callWithdraw": func() (*big.Int, error) {
+				return vault.CallWithdraw(ctx, nil, erc4626.NewWithdrawRequest(spoke, one, user, user))
+			},
+			"callRedeem": func() (*big.Int, error) {
+				return vault.CallRedeem(ctx, nil, erc4626.NewRedeemRequest(spoke, one, user, user))
+			},
+		} {
+			_, err := call()
+			require.EqualError(t, err, "aavev4: "+method+": invalid request: opts.From is unset, and the TokenizationSpoke would simulate for the zero address", name)
+		}
+		for method, call := range map[string]func() (core.Transaction, error){
+			"deposit": func() (core.Transaction, error) {
+				return vault.Deposit(ctx, nil, erc4626.NewDepositRequest(spoke, one, user))
+			},
+			"mint": func() (core.Transaction, error) {
+				return vault.Mint(ctx, nil, erc4626.NewMintRequest(spoke, one, user))
+			},
+			"withdraw": func() (core.Transaction, error) {
+				return vault.Withdraw(ctx, nil, erc4626.NewWithdrawRequest(spoke, one, user, user))
+			},
+			"redeem": func() (core.Transaction, error) {
+				return vault.Redeem(ctx, nil, erc4626.NewRedeemRequest(spoke, one, user, user))
+			},
+		} {
+			_, err := call()
+			require.ErrorContains(t, err, "aavev4: "+method+": ", name)
+		}
+	}
+
+	c := mocks.NewClient(t)
+	c.EXPECT().Call(mock.Anything, mock.Anything).Return(errors.New("dial tcp: connection refused")).Once()
+	_, err := NewTokenizationSpoke(c).ERC4626.CallDeposit(ctx, nil, erc4626.NewDepositRequest(spoke, one, user))
+	require.ErrorContains(t, err, "erc4626: callDeposit: ")
+}

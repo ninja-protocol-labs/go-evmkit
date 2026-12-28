@@ -36,7 +36,7 @@ type AccountPosition struct {
 
 // CalculateUserAccountData returns getUserAccountData for positions at revision, where active rows need a configuration and a nonzero index behind a nonzero balance.
 // EMode is nil outside eMode, and Price is the category price where v3.0-v3.1 overrides it; collateral or debt priced at zero is rejected instead of reading as no value.
-// An active row needs its Asset, each asset may appear once, and every row must be read at one block.
+// An active row needs a nonzero Asset, each asset may appear once, and every row must be read at one block; a row left out (say a failed read dropped) cannot be detected, so treat any failed read as no result.
 func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*UserAccountData, error) {
 	if revision == 0 {
 		return nil, fmt.Errorf("aavev3: calculateUserAccountData: %w: revision 0 is not a Pool revision", core.ErrInvalidRequest)
@@ -49,8 +49,8 @@ func CalculateUserAccountData(revision uint64, positions []AccountPosition) (*Us
 			continue
 		}
 		empty = false
-		if positions[i].Asset == nil {
-			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: asset is nil", i, core.ErrInvalidRequest)
+		if positions[i].Asset == nil || positions[i].Asset.IsZero() {
+			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: asset is nil or the zero address", i, core.ErrInvalidRequest)
 		}
 		if _, ok := seen[*positions[i].Asset]; ok {
 			return nil, fmt.Errorf("aavev3: calculateUserAccountData: position %d: %w: asset %s repeats", i, core.ErrInvalidRequest, positions[i].Asset)

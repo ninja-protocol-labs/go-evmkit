@@ -21,7 +21,7 @@ type ITokenizationSpoke interface {
 	ITokenizationSpokeWriter
 }
 
-// TokenizationSpoke calls an Aave V4 TokenizationSpoke over a Client, its deposit, mint, withdraw and redeem coming from the V4 reader and writer, so build it with NewTokenizationSpoke and do not replace its embedded clients.
+// TokenizationSpoke calls an Aave V4 TokenizationSpoke over a Client, its deposit, mint, withdraw and redeem coming from the V4 reader and writer, so build it with NewTokenizationSpoke and do not replace its embedded clients; calling through the ERC4626 field skips the V4 opts checks and error mapping.
 type TokenizationSpoke struct {
 	*erc4626.ERC4626
 	*erc2612.ERC2612Reader
