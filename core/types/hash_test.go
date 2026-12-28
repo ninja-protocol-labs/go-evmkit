@@ -252,9 +252,7 @@ func TestHashConcurrentReads(t *testing.T) {
 	want := "0x" + strings.Repeat("00", HashLength-2) + "abcd"
 	var wg sync.WaitGroup
 	for range 16 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for range 100 {
 				if h.String() != want {
 					t.Error("String() changed under concurrent reads")
@@ -263,7 +261,7 @@ func TestHashConcurrentReads(t *testing.T) {
 				_ = h.Bytes()
 				_ = h.Copy()
 			}
-		}()
+		})
 	}
 	wg.Wait()
 }

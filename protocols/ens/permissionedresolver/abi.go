@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 
 	"github.com/ninja-protocol-labs/go-evmkit/core"
 	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
@@ -213,8 +214,8 @@ func Namehash(name []byte) (*types.Hash, error) {
 	}
 
 	node := new(types.Hash)
-	for i := len(labels) - 1; i >= 0; i-- {
-		node = eip137.Subnode(node, core.Keccak256(labels[i]))
+	for _, label := range slices.Backward(labels) {
+		node = eip137.Subnode(node, core.Keccak256(label))
 	}
 	return node, nil
 }

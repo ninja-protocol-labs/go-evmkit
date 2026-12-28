@@ -299,9 +299,7 @@ func TestSignatureConcurrentReads(t *testing.T) {
 
 	var wg sync.WaitGroup
 	for range 16 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for range 100 {
 				if sig.String() != want || sig.R().Cmp(wantR) != 0 || sig.S().Cmp(wantS) != 0 {
 					t.Error("signature value changed under concurrent reads")
@@ -311,7 +309,7 @@ func TestSignatureConcurrentReads(t *testing.T) {
 				_ = sig.LegacyBytes()
 				_ = sig.CompactBytes()
 			}
-		}()
+		})
 	}
 	wg.Wait()
 }

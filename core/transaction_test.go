@@ -1574,9 +1574,9 @@ func TestDynamicFeeTxExtremeAccessListRoundTrip(t *testing.T) {
 	key, err := types.NewPrivateKeyFromHex(legacyTestKey)
 	require.NoError(t, err)
 	tx := dynamicFeeVectors(t)[0].tx
-	for i := 0; i < 50; i++ {
+	for i := range 50 {
 		entry := AccessTuple{Address: types.NewAddressFromBytes([]byte{byte(i + 1)})}
-		for j := 0; j < 20; j++ {
+		for j := range 20 {
 			entry.StorageKeys = append(entry.StorageKeys, *types.NewHashFromBytes([]byte{byte(i), byte(j)}))
 		}
 		tx.AccessList = append(tx.AccessList, entry)
@@ -3009,7 +3009,7 @@ func TestSetCodeTxInvalidAuthorizations(t *testing.T) {
 		{"chain id overflow", func(a *Authorization) { a.ChainID = overflow }, ErrInvalidInteger},
 	}
 	for _, tt := range tests {
-		for index := 0; index < 2; index++ {
+		for index := range 2 {
 			t.Run(tt.name+"/"+big.NewInt(int64(index)).String(), func(t *testing.T) {
 				tx := v.tx
 				rs, err := encoding.Hex.Decode(v.sig)
@@ -3130,7 +3130,7 @@ func TestSetCodeTxManyAuthorizationsRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	tx := setCodeVectors(t)[0].tx
 	tx.AuthList = nil
-	for i := 0; i < 40; i++ {
+	for i := range 40 {
 		auth := Authorization{
 			ChainID: big.NewInt(int64(i % 3)),
 			Address: types.NewAddressFromBytes([]byte{byte(i + 1)}),
@@ -4143,7 +4143,7 @@ func TestSenderAfterDecodeTransaction(t *testing.T) {
 }
 
 func TestSenderMatchesSigningKey(t *testing.T) {
-	for index := 0; index < 2; index++ {
+	for index := range 2 {
 		hexKey := legacyTestKey
 		if index == 1 {
 			hexKey = secondTestKey

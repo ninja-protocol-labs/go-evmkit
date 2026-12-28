@@ -270,8 +270,7 @@ func (s *ConfigurationSuite) Test04UnlistedAssetAndWrongContracts() {
 		s.Require().Error(err, "%s answered getUserConfiguration with %v", name, uc)
 		category, err := s.p.GetUserEMode(ctx, s.opts, NewGetUserEModeRequest(target, codeless))
 		s.Require().Error(err, "%s answered getUserEMode with %v", name, category)
-		var rpcErr *rpc.ResponseError
-		if errors.As(err, &rpcErr) {
+		if rpcErr, ok := errors.AsType[*rpc.ResponseError](err); ok {
 			s.T().Logf("%s getUserEMode reverted: %v", name, rpcErr.Reverted())
 		}
 	}

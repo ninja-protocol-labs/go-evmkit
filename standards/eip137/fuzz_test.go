@@ -1,6 +1,7 @@
 package eip137
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -24,8 +25,8 @@ func FuzzNamehashFollowsThePseudocode(f *testing.F) {
 			rest = remainder
 		}
 		node := make([]byte, 32)
-		for i := len(labels) - 1; i >= 0; i-- {
-			node = core.Keccak256(append(node, core.Keccak256([]byte(labels[i])).Bytes()...)).Bytes()
+		for _, label := range slices.Backward(labels) {
+			node = core.Keccak256(append(node, core.Keccak256([]byte(label)).Bytes()...)).Bytes()
 		}
 		require.Equal(t, types.NewHashFromBytes(node), Namehash(name))
 

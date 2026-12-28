@@ -408,7 +408,7 @@ func (s *EIP3668Suite) Test08ContractRejectsForgedAndExpiredAnswers() {
 
 func (s *EIP3668Suite) Test09MainnetOffchainExampleEth() {
 	var dnsName []byte
-	for _, label := range strings.Split("offchainexample.eth", ".") {
+	for label := range strings.SplitSeq("offchainexample.eth", ".") {
 		dnsName = append(append(dnsName, byte(len(label))), label...)
 	}
 	dnsName = append(dnsName, 0)
@@ -435,7 +435,7 @@ func (s *EIP3668Suite) Test09MainnetOffchainExampleEth() {
 
 func (s *EIP3668Suite) Test10MainnetBaseNameThroughCoinbaseGateway() {
 	var dnsName []byte
-	for _, label := range strings.Split("jesse.base.eth", ".") {
+	for label := range strings.SplitSeq("jesse.base.eth", ".") {
 		dnsName = append(append(dnsName, byte(len(label))), label...)
 	}
 	dnsName = append(dnsName, 0)
