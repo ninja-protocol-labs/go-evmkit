@@ -193,6 +193,7 @@ type MorphoAddressBook struct {
 	BlueBundlesV1            string
 	MidnightBundlesV2        string
 	VaultV2                  string
+	BlueMarket               string
 }
 
 type ArbitrumAddressBook struct {
