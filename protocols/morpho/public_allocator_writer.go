@@ -45,7 +45,7 @@ func (w *PublicAllocatorWriter) Reallocate(ctx context.Context, opts *bind.Trans
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: reallocate: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: reallocate: %w", MapRevertError(err))
 	}
 
 	return signed, nil

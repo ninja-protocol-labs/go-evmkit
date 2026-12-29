@@ -875,7 +875,7 @@ func (r *VaultV2Reader) CallDeposit(ctx context.Context, opts *bind.CallOptions,
 
 	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return nil, fmt.Errorf("morpho: callDeposit: %w", mapVaultV2RevertError(err))
+		return nil, fmt.Errorf("morpho: callDeposit: %w", MapRevertError(err))
 	}
 
 	out, err := erc4626.DecodeDeposit(data)
@@ -907,7 +907,7 @@ func (r *VaultV2Reader) CallMint(ctx context.Context, opts *bind.CallOptions, re
 
 	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return nil, fmt.Errorf("morpho: callMint: %w", mapVaultV2RevertError(err))
+		return nil, fmt.Errorf("morpho: callMint: %w", MapRevertError(err))
 	}
 
 	out, err := erc4626.DecodeMint(data)
@@ -939,7 +939,7 @@ func (r *VaultV2Reader) CallWithdraw(ctx context.Context, opts *bind.CallOptions
 
 	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return nil, fmt.Errorf("morpho: callWithdraw: %w", mapVaultV2RevertError(err))
+		return nil, fmt.Errorf("morpho: callWithdraw: %w", MapRevertError(err))
 	}
 
 	out, err := erc4626.DecodeWithdraw(data)
@@ -971,7 +971,7 @@ func (r *VaultV2Reader) CallRedeem(ctx context.Context, opts *bind.CallOptions, 
 
 	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return nil, fmt.Errorf("morpho: callRedeem: %w", mapVaultV2RevertError(err))
+		return nil, fmt.Errorf("morpho: callRedeem: %w", MapRevertError(err))
 	}
 
 	out, err := erc4626.DecodeRedeem(data)
@@ -1003,7 +1003,7 @@ func (r *VaultV2Reader) CallForceDeallocate(ctx context.Context, opts *bind.Call
 
 	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return nil, fmt.Errorf("morpho: callForceDeallocate: %w", mapVaultV2RevertError(err))
+		return nil, fmt.Errorf("morpho: callForceDeallocate: %w", MapRevertError(err))
 	}
 
 	out, err := DecodeVaultV2ForceDeallocate(data)

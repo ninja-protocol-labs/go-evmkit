@@ -111,74 +111,10 @@ var bundlesRevertErrors = map[abi.Selector]error{
 	abi.NewError("UnauthorizedCallback", nil).Selector():        ErrUnauthorizedCallback,
 }
 
-// tokenPermitValue returns p as a TokenPermit tuple, an empty PermitKind.None permit when p is nil.
-func tokenPermitValue(p *TokenPermit) []any {
-	if p == nil {
-		return []any{uint8(PermitKindNone), []byte{}}
-	}
-	return []any{uint8(p.Kind), p.Data}
-}
-
-// sharesPermitValue returns p as a TokenLib.Permit tuple, all zero when p is nil so the bundle skips it.
-func sharesPermitValue(p *SharesPermit) []any {
-	if p == nil {
-		return []any{new(big.Int), new(big.Int), new(big.Int), uint8(0), make([]byte, 32), make([]byte, 32)}
-	}
-	if p.Signature == nil {
-		return []any{p.Value, p.Nonce, p.Deadline, uint8(0), make([]byte, 32), make([]byte, 32)}
-	}
-	r, s := p.Signature.RBytes(), p.Signature.SBytes()
-	return []any{p.Value, p.Nonce, p.Deadline, p.Signature.LegacyVByte(), r[:], s[:]}
-}
-
-// signedAuthorizationValue returns a as a SignedAuthorization tuple, all zero when a is nil so the bundle skips it.
-func signedAuthorizationValue(a *SignedAuthorization) []any {
-	if a == nil {
-		return []any{[]any{uint8(0), make([]byte, 32), make([]byte, 32)}, new(big.Int), new(big.Int)}
-	}
-	if a.Signature == nil {
-		return []any{[]any{uint8(0), make([]byte, 32), make([]byte, 32)}, a.Nonce, a.Deadline}
-	}
-	r, s := a.Signature.RBytes(), a.Signature.SBytes()
-	return []any{[]any{a.Signature.LegacyVByte(), r[:], s[:]}, a.Nonce, a.Deadline}
-}
-
-// publicAllocationsValue returns allocations as PublicAllocations tuples, with a zero source for an allocation from idle.
-func publicAllocationsValue(allocations []PublicAllocation) ([]any, error) {
-	out := make([]any, 0, len(allocations))
-	for i := range allocations {
-		a := &allocations[i]
-		mp, err := marketParamsValue(a.Params)
-		if err != nil {
-			return nil, fmt.Errorf("allocations[%d]: %w", i, err)
-		}
-		sourceAdapter, source := types.ZeroAddress(), []any{types.ZeroAddress(), types.ZeroAddress(), types.ZeroAddress(), types.ZeroAddress(), new(big.Int)}
-		if !a.FromIdle {
-			if source, err = marketParamsValue(a.SourceParams); err != nil {
-				return nil, fmt.Errorf("allocations[%d]: source %w", i, err)
-			}
-			sourceAdapter = a.SourceAdapter
-		}
-		out = append(out, []any{a.Vault, a.Adapter, mp, a.FromIdle, sourceAdapter, source, a.Assets, a.Penalty})
-	}
-	return out, nil
-}
-
-// referralFeeValue returns the pct and recipient arguments of fee, zero and the zero address when fee is nil.
-func referralFeeValue(fee *ReferralFee) (*big.Int, *types.Address) {
-	if fee == nil {
-		return new(big.Int), types.ZeroAddress()
-	}
-	if fee.Recipient == nil {
-		return fee.Pct, types.ZeroAddress()
-	}
-	return fee.Pct, fee.Recipient
-}
-
 // EncodeVaultBundlesDeposit returns the calldata for vaultBundlesV1Deposit; a nil permit pulls by allowance and a nil fee charges none.
 func EncodeVaultBundlesDeposit(vault *types.Address, assets, maxSharePriceE27 *big.Int, permit *TokenPermit, fee *ReferralFee, deadline *big.Int) ([]byte, error) {
-	pct, recipient := referralFeeValue(fee)
-	data, err := vaultBundlesDepositFn.EncodeCall(vault, assets, maxSharePriceE27, tokenPermitValue(permit), pct, recipient, deadline)
+	pct, recipient := fee.Value()
+	data, err := vaultBundlesDepositFn.EncodeCall(vault, assets, maxSharePriceE27, permit.Value(), pct, recipient, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeVaultBundlesDeposit: %w", err)
 	}
@@ -187,8 +123,8 @@ func EncodeVaultBundlesDeposit(vault *types.Address, assets, maxSharePriceE27 *b
 
 // EncodeVaultBundlesWithdraw returns the calldata for vaultBundlesV1Withdraw; a nil permit relies on the share allowance and a nil fee charges none.
 func EncodeVaultBundlesWithdraw(vault *types.Address, assets, shares *big.Int, permit *SharesPermit, fee *ReferralFee, deadline *big.Int) ([]byte, error) {
-	pct, recipient := referralFeeValue(fee)
-	data, err := vaultBundlesWithdrawFn.EncodeCall(vault, assets, shares, sharesPermitValue(permit), pct, recipient, deadline)
+	pct, recipient := fee.Value()
+	data, err := vaultBundlesWithdrawFn.EncodeCall(vault, assets, shares, permit.Value(), pct, recipient, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeVaultBundlesWithdraw: %w", err)
 	}
@@ -197,8 +133,8 @@ func EncodeVaultBundlesWithdraw(vault *types.Address, assets, shares *big.Int, p
 
 // EncodeVaultBundlesMigrate returns the calldata for vaultBundlesV1Migrate; a nil permit relies on the share allowance and a nil fee charges none.
 func EncodeVaultBundlesMigrate(sourceVault, destVault *types.Address, assets, shares, destMaxSharePriceE27 *big.Int, permit *SharesPermit, fee *ReferralFee, deadline *big.Int) ([]byte, error) {
-	pct, recipient := referralFeeValue(fee)
-	data, err := vaultBundlesMigrateFn.EncodeCall(sourceVault, destVault, assets, shares, destMaxSharePriceE27, sharesPermitValue(permit), pct, recipient, deadline)
+	pct, recipient := fee.Value()
+	data, err := vaultBundlesMigrateFn.EncodeCall(sourceVault, destVault, assets, shares, destMaxSharePriceE27, permit.Value(), pct, recipient, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeVaultBundlesMigrate: %w", err)
 	}
@@ -207,8 +143,8 @@ func EncodeVaultBundlesMigrate(sourceVault, destVault *types.Address, assets, sh
 
 // EncodeVaultExitForceWithdraw returns the calldata for vaultExitBundlesV1ForceWithdrawVaultV2; a nil permit relies on the share allowance and a nil fee charges none.
 func EncodeVaultExitForceWithdraw(vault, adapter *types.Address, exitAssets, minSharePriceE27 *big.Int, permit *SharesPermit, fee *ReferralFee, deadline *big.Int) ([]byte, error) {
-	pct, recipient := referralFeeValue(fee)
-	data, err := vaultExitForceWithdrawFn.EncodeCall(vault, adapter, exitAssets, minSharePriceE27, sharesPermitValue(permit), pct, recipient, deadline)
+	pct, recipient := fee.Value()
+	data, err := vaultExitForceWithdrawFn.EncodeCall(vault, adapter, exitAssets, minSharePriceE27, permit.Value(), pct, recipient, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeVaultExitForceWithdraw: %w", err)
 	}
@@ -219,13 +155,13 @@ func EncodeVaultExitForceWithdraw(vault, adapter *types.Address, exitAssets, min
 func EncodeVaultExitInKindRedemption(vault, adapter *types.Address, paramsList []MarketParams, exitAssets *big.Int, permit *SharesPermit, deadline *big.Int) ([]byte, error) {
 	list := make([]any, 0, len(paramsList))
 	for i := range paramsList {
-		mp, err := marketParamsValue(&paramsList[i])
+		mp, err := (&paramsList[i]).Value()
 		if err != nil {
 			return nil, fmt.Errorf("morpho: encodeVaultExitInKindRedemption: paramsList[%d]: %w", i, err)
 		}
 		list = append(list, mp)
 	}
-	data, err := vaultExitInKindRedemptionFn.EncodeCall(vault, adapter, list, exitAssets, sharesPermitValue(permit), deadline)
+	data, err := vaultExitInKindRedemptionFn.EncodeCall(vault, adapter, list, exitAssets, permit.Value(), deadline)
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeVaultExitInKindRedemption: %w", err)
 	}
@@ -234,12 +170,12 @@ func EncodeVaultExitInKindRedemption(vault, adapter *types.Address, paramsList [
 
 // EncodeBlueBundlesSupply returns the calldata for blueBundlesV1Supply; a nil permit pulls by allowance and a nil fee charges none.
 func EncodeBlueBundlesSupply(params *MarketParams, assets *big.Int, permit *TokenPermit, fee *ReferralFee, deadline *big.Int) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesSupply: %w", err)
 	}
-	pct, recipient := referralFeeValue(fee)
-	data, err := blueBundlesSupplyFn.EncodeCall(mp, assets, tokenPermitValue(permit), pct, recipient, deadline)
+	pct, recipient := fee.Value()
+	data, err := blueBundlesSupplyFn.EncodeCall(mp, assets, permit.Value(), pct, recipient, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesSupply: %w", err)
 	}
@@ -248,16 +184,20 @@ func EncodeBlueBundlesSupply(params *MarketParams, assets *big.Int, permit *Toke
 
 // EncodeBlueBundlesWithdraw returns the calldata for blueBundlesV1Withdraw; a nil authorization relies on an existing one and a nil fee charges none.
 func EncodeBlueBundlesWithdraw(params *MarketParams, assets, shares *big.Int, authorization *SignedAuthorization, reallocations []PublicAllocation, fee *ReferralFee, deadline *big.Int) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesWithdraw: %w", err)
 	}
-	allocations, err := publicAllocationsValue(reallocations)
-	if err != nil {
-		return nil, fmt.Errorf("morpho: encodeBlueBundlesWithdraw: %w", err)
+	allocations := make([]any, 0, len(reallocations))
+	for i := range reallocations {
+		v, err := (&reallocations[i]).Value()
+		if err != nil {
+			return nil, fmt.Errorf("morpho: encodeBlueBundlesWithdraw: reallocations[%d]: %w", i, err)
+		}
+		allocations = append(allocations, v)
 	}
-	pct, recipient := referralFeeValue(fee)
-	data, err := blueBundlesWithdrawFn.EncodeCall(mp, assets, shares, signedAuthorizationValue(authorization), allocations, pct, recipient, deadline)
+	pct, recipient := fee.Value()
+	data, err := blueBundlesWithdrawFn.EncodeCall(mp, assets, shares, authorization.Value(), allocations, pct, recipient, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesWithdraw: %w", err)
 	}
@@ -266,16 +206,20 @@ func EncodeBlueBundlesWithdraw(params *MarketParams, assets, shares *big.Int, au
 
 // EncodeBlueBundlesSupplyCollateralAndBorrow returns the calldata for blueBundlesV1SupplyCollateralAndBorrow; nil permit, authorization and fee submit none.
 func EncodeBlueBundlesSupplyCollateralAndBorrow(params *MarketParams, collateralAssets, borrowAssets, maxLtv *big.Int, permit *TokenPermit, authorization *SignedAuthorization, reallocations []PublicAllocation, fee *ReferralFee, deadline *big.Int) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesSupplyCollateralAndBorrow: %w", err)
 	}
-	allocations, err := publicAllocationsValue(reallocations)
-	if err != nil {
-		return nil, fmt.Errorf("morpho: encodeBlueBundlesSupplyCollateralAndBorrow: %w", err)
+	allocations := make([]any, 0, len(reallocations))
+	for i := range reallocations {
+		v, err := (&reallocations[i]).Value()
+		if err != nil {
+			return nil, fmt.Errorf("morpho: encodeBlueBundlesSupplyCollateralAndBorrow: reallocations[%d]: %w", i, err)
+		}
+		allocations = append(allocations, v)
 	}
-	pct, recipient := referralFeeValue(fee)
-	data, err := blueBundlesSupplyCollateralAndBorrowFn.EncodeCall(mp, collateralAssets, borrowAssets, maxLtv, tokenPermitValue(permit), signedAuthorizationValue(authorization), allocations, pct, recipient, deadline)
+	pct, recipient := fee.Value()
+	data, err := blueBundlesSupplyCollateralAndBorrowFn.EncodeCall(mp, collateralAssets, borrowAssets, maxLtv, permit.Value(), authorization.Value(), allocations, pct, recipient, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesSupplyCollateralAndBorrow: %w", err)
 	}
@@ -284,12 +228,12 @@ func EncodeBlueBundlesSupplyCollateralAndBorrow(params *MarketParams, collateral
 
 // EncodeBlueBundlesRepayAndWithdrawCollateral returns the calldata for blueBundlesV1RepayAndWithdrawCollateral; nil permit, authorization and fee submit none.
 func EncodeBlueBundlesRepayAndWithdrawCollateral(params *MarketParams, repayAssets, repayShares, maxRepayAssets, collateralAssets, maxLtv *big.Int, permit *TokenPermit, authorization *SignedAuthorization, fee *ReferralFee, deadline *big.Int) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesRepayAndWithdrawCollateral: %w", err)
 	}
-	pct, recipient := referralFeeValue(fee)
-	data, err := blueBundlesRepayAndWithdrawCollateralFn.EncodeCall(mp, repayAssets, repayShares, maxRepayAssets, collateralAssets, maxLtv, tokenPermitValue(permit), signedAuthorizationValue(authorization), pct, recipient, deadline)
+	pct, recipient := fee.Value()
+	data, err := blueBundlesRepayAndWithdrawCollateralFn.EncodeCall(mp, repayAssets, repayShares, maxRepayAssets, collateralAssets, maxLtv, permit.Value(), authorization.Value(), pct, recipient, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesRepayAndWithdrawCollateral: %w", err)
 	}
@@ -298,20 +242,24 @@ func EncodeBlueBundlesRepayAndWithdrawCollateral(params *MarketParams, repayAsse
 
 // EncodeBlueBundlesMigrateBorrowPosition returns the calldata for blueBundlesV1MigrateBorrowPosition; a nil authorization relies on an existing one and a nil fee charges none.
 func EncodeBlueBundlesMigrateBorrowPosition(sourceParams, destParams *MarketParams, maxLtv *big.Int, authorization *SignedAuthorization, reallocations []PublicAllocation, fee *ReferralFee, deadline *big.Int) ([]byte, error) {
-	source, err := marketParamsValue(sourceParams)
+	source, err := sourceParams.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesMigrateBorrowPosition: source %w", err)
 	}
-	dest, err := marketParamsValue(destParams)
+	dest, err := destParams.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesMigrateBorrowPosition: dest %w", err)
 	}
-	allocations, err := publicAllocationsValue(reallocations)
-	if err != nil {
-		return nil, fmt.Errorf("morpho: encodeBlueBundlesMigrateBorrowPosition: %w", err)
+	allocations := make([]any, 0, len(reallocations))
+	for i := range reallocations {
+		v, err := (&reallocations[i]).Value()
+		if err != nil {
+			return nil, fmt.Errorf("morpho: encodeBlueBundlesMigrateBorrowPosition: reallocations[%d]: %w", i, err)
+		}
+		allocations = append(allocations, v)
 	}
-	pct, recipient := referralFeeValue(fee)
-	data, err := blueBundlesMigrateBorrowPositionFn.EncodeCall(source, dest, maxLtv, signedAuthorizationValue(authorization), allocations, pct, recipient, deadline)
+	pct, recipient := fee.Value()
+	data, err := blueBundlesMigrateBorrowPositionFn.EncodeCall(source, dest, maxLtv, authorization.Value(), allocations, pct, recipient, deadline)
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBundlesMigrateBorrowPosition: %w", err)
 	}
@@ -409,7 +357,7 @@ func EncodePublicAllocatorReallocate(allocation *PublicAllocation) ([]byte, erro
 	if allocation == nil {
 		return nil, errors.New("morpho: encodePublicAllocatorReallocate: allocation is nil")
 	}
-	mp, err := marketParamsValue(allocation.Params)
+	mp, err := allocation.Params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodePublicAllocatorReallocate: %w", err)
 	}
@@ -420,7 +368,7 @@ func EncodePublicAllocatorReallocate(allocation *PublicAllocation) ([]byte, erro
 		}
 		return data, nil
 	}
-	source, err := marketParamsValue(allocation.SourceParams)
+	source, err := allocation.SourceParams.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodePublicAllocatorReallocate: source %w", err)
 	}

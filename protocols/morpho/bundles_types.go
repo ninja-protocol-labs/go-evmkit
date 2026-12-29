@@ -53,7 +53,7 @@ func NewPermit2TokenPermit(nonce, deadline *big.Int, sig *types.Signature) (*Tok
 	return &TokenPermit{Kind: PermitKindPermit2, Data: data}, nil
 }
 
-func (p *TokenPermit) validate() error {
+func (p *TokenPermit) Validate() error {
 	if p == nil {
 		return nil
 	}
@@ -63,31 +63,51 @@ func (p *TokenPermit) validate() error {
 	return nil
 }
 
+// Value returns p as a TokenPermit tuple, an empty PermitKind.None permit when p is nil.
+func (p *TokenPermit) Value() []any {
+	if p == nil {
+		return []any{uint8(PermitKindNone), []byte{}}
+	}
+	return []any{uint8(p.Kind), p.Data}
+}
+
 // SharesPermit is TokenLib.Permit, an ERC-2612 permit of vault shares to the bundle; a nil one or a nil Signature submits none.
 type SharesPermit struct {
-	Value     *big.Int
+	Amount    *big.Int
 	Nonce     *big.Int
 	Deadline  *big.Int
 	Signature *types.Signature
 }
 
-func NewSharesPermit(value, nonce, deadline *big.Int, sig *types.Signature) *SharesPermit {
+func NewSharesPermit(amount, nonce, deadline *big.Int, sig *types.Signature) *SharesPermit {
 	return &SharesPermit{
-		Value:     value,
+		Amount:    amount,
 		Nonce:     nonce,
 		Deadline:  deadline,
 		Signature: sig,
 	}
 }
 
-func (p *SharesPermit) validate() error {
+func (p *SharesPermit) Validate() error {
 	if p == nil {
 		return nil
 	}
-	if !ops.IsUint(p.Value, 256) || !ops.IsUint(p.Nonce, 256) || !ops.IsUint(p.Deadline, 256) {
-		return fmt.Errorf("%w: shares permit value %v, nonce %v or deadline %v is nil or not a uint256", bind.ErrInvalidRequest, p.Value, p.Nonce, p.Deadline)
+	if !ops.IsUint(p.Amount, 256) || !ops.IsUint(p.Nonce, 256) || !ops.IsUint(p.Deadline, 256) {
+		return fmt.Errorf("%w: shares permit amount %v, nonce %v or deadline %v is nil or not a uint256", bind.ErrInvalidRequest, p.Amount, p.Nonce, p.Deadline)
 	}
 	return nil
+}
+
+// Value returns p as a TokenLib.Permit tuple, all zero when p is nil so the bundle skips it.
+func (p *SharesPermit) Value() []any {
+	if p == nil {
+		return []any{new(big.Int), new(big.Int), new(big.Int), uint8(0), make([]byte, 32), make([]byte, 32)}
+	}
+	if p.Signature == nil {
+		return []any{p.Amount, p.Nonce, p.Deadline, uint8(0), make([]byte, 32), make([]byte, 32)}
+	}
+	r, s := p.Signature.RBytes(), p.Signature.SBytes()
+	return []any{p.Amount, p.Nonce, p.Deadline, p.Signature.LegacyVByte(), r[:], s[:]}
 }
 
 // SignedAuthorization authorizes a Blue bundle on Morpho Blue for msg.sender; sign NewAuthorization(sender, bundle, true, Nonce, Deadline), and a nil one or a nil Signature submits none.
@@ -105,7 +125,7 @@ func NewSignedAuthorization(nonce, deadline *big.Int, sig *types.Signature) *Sig
 	}
 }
 
-func (a *SignedAuthorization) validate() error {
+func (a *SignedAuthorization) Validate() error {
 	if a == nil {
 		return nil
 	}
@@ -113,6 +133,18 @@ func (a *SignedAuthorization) validate() error {
 		return fmt.Errorf("%w: authorization nonce %v or deadline %v is nil or not a uint256", bind.ErrInvalidRequest, a.Nonce, a.Deadline)
 	}
 	return nil
+}
+
+// Value returns a as a SignedAuthorization tuple, all zero when a is nil so the bundle skips it.
+func (a *SignedAuthorization) Value() []any {
+	if a == nil {
+		return []any{[]any{uint8(0), make([]byte, 32), make([]byte, 32)}, new(big.Int), new(big.Int)}
+	}
+	if a.Signature == nil {
+		return []any{[]any{uint8(0), make([]byte, 32), make([]byte, 32)}, a.Nonce, a.Deadline}
+	}
+	r, s := a.Signature.RBytes(), a.Signature.SBytes()
+	return []any{[]any{a.Signature.LegacyVByte(), r[:], s[:]}, a.Nonce, a.Deadline}
 }
 
 // ReferralFee charges Pct (WAD-scaled, 1 bp = 1e14) of a bundle's amount to Recipient; a nil one charges none.
@@ -128,12 +160,7 @@ func NewReferralFee(pct *big.Int, recipient *types.Address) *ReferralFee {
 	}
 }
 
-// ReferralFeePctFromBps returns the referralFeePct for bps basis points, bps×1e14.
-func ReferralFeePctFromBps(bps uint64) *big.Int {
-	return new(big.Int).Mul(new(big.Int).SetUint64(bps), ops.Pow10(14))
-}
-
-func (f *ReferralFee) validate() error {
+func (f *ReferralFee) Validate() error {
 	if f == nil {
 		return nil
 	}
@@ -144,6 +171,17 @@ func (f *ReferralFee) validate() error {
 		return fmt.Errorf("%w: referral fee recipient is nil or the zero address", bind.ErrInvalidRequest)
 	}
 	return nil
+}
+
+// Value returns the pct and recipient arguments of fee, zero and the zero address when fee is nil.
+func (f *ReferralFee) Value() (*big.Int, *types.Address) {
+	if f == nil {
+		return new(big.Int), types.ZeroAddress()
+	}
+	if f.Recipient == nil {
+		return f.Pct, types.ZeroAddress()
+	}
+	return f.Pct, f.Recipient
 }
 
 // PublicAllocation is IBlueBundlesV1.PublicAllocations: Assets (uint128) moved into Params through Adapter of Vault, from SourceParams through SourceAdapter, or from idle when FromIdle.
@@ -219,28 +257,20 @@ func (a *PublicAllocation) Validate() error {
 	return nil
 }
 
-// validateReallocations checks each allocation and that it moves loanToken, as the Blue bundles require.
-func validateReallocations(reallocations []PublicAllocation, loanToken *types.Address) error {
-	for i := range reallocations {
-		if err := (&reallocations[i]).Validate(); err != nil {
-			return fmt.Errorf("reallocations[%d]: %w", i, err)
-		}
-		if !reallocations[i].Params.LoanToken.Equal(loanToken) {
-			return fmt.Errorf("%w: reallocations[%d] moves %s, not the loan token %s", bind.ErrInvalidRequest, i, reallocations[i].Params.LoanToken, loanToken)
-		}
+// Value returns a as a PublicAllocations tuple, with a zero source when FromIdle.
+func (a *PublicAllocation) Value() ([]any, error) {
+	mp, err := a.Params.Value()
+	if err != nil {
+		return nil, err
 	}
-	return nil
-}
-
-// validateBundleCall checks the contract, the deadline and the fee every bundle entrypoint takes.
-func validateBundleCall(contract *types.Address, deadline *big.Int, fee *ReferralFee) error {
-	if contract == nil || contract.IsZero() {
-		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	if a.FromIdle {
+		return []any{a.Vault, a.Adapter, mp, true, types.ZeroAddress(), []any{types.ZeroAddress(), types.ZeroAddress(), types.ZeroAddress(), types.ZeroAddress(), new(big.Int)}, a.Assets, a.Penalty}, nil
 	}
-	if !ops.IsUint(deadline, 256) {
-		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, deadline)
+	source, err := a.SourceParams.Value()
+	if err != nil {
+		return nil, fmt.Errorf("source %w", err)
 	}
-	return fee.validate()
+	return []any{a.Vault, a.Adapter, mp, false, a.SourceAdapter, source, a.Assets, a.Penalty}, nil
 }
 
 // VaultBundlesDepositRequest is vaultBundlesV1Deposit on Contract, a VaultBundlesV1: Fee is deducted from Assets and the rest deposited into Vault for msg.sender.
@@ -271,7 +301,15 @@ func (r *VaultBundlesDepositRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := validateBundleCall(r.Contract, r.Deadline, r.Fee); err != nil {
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, r.Deadline)
+	}
+
+	if err := r.Fee.Validate(); err != nil {
 		return err
 	}
 
@@ -287,7 +325,7 @@ func (r *VaultBundlesDepositRequest) Validate() error {
 		return fmt.Errorf("%w: maxSharePriceE27 %v is nil, zero or not a uint256", bind.ErrInvalidRequest, r.MaxSharePriceE27)
 	}
 
-	return r.Permit.validate()
+	return r.Permit.Validate()
 }
 
 // VaultBundlesWithdrawRequest is vaultBundlesV1Withdraw on Contract: exactly one of Assets and Shares is non-zero, and Fee is deducted from the withdrawn assets.
@@ -318,7 +356,15 @@ func (r *VaultBundlesWithdrawRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := validateBundleCall(r.Contract, r.Deadline, r.Fee); err != nil {
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, r.Deadline)
+	}
+
+	if err := r.Fee.Validate(); err != nil {
 		return err
 	}
 
@@ -326,11 +372,15 @@ func (r *VaultBundlesWithdrawRequest) Validate() error {
 		return fmt.Errorf("%w: vault is nil or the zero address", bind.ErrInvalidRequest)
 	}
 
-	if err := validateAssetsShares(r.Assets, r.Shares); err != nil {
-		return err
+	if !ops.IsUint(r.Assets, 256) || !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: assets %v or shares %v is nil or not a uint256", bind.ErrInvalidRequest, r.Assets, r.Shares)
 	}
 
-	return r.Permit.validate()
+	if (r.Assets.Sign() == 0) == (r.Shares.Sign() == 0) {
+		return fmt.Errorf("%w: exactly one of assets %s and shares %s must be zero", bind.ErrInvalidRequest, r.Assets, r.Shares)
+	}
+
+	return r.Permit.Validate()
 }
 
 // VaultBundlesMigrateRequest is vaultBundlesV1Migrate on Contract: it withdraws by exactly one of Assets and Shares from SourceVault and deposits the rest after Fee into DestVault.
@@ -365,7 +415,15 @@ func (r *VaultBundlesMigrateRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := validateBundleCall(r.Contract, r.Deadline, r.Fee); err != nil {
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, r.Deadline)
+	}
+
+	if err := r.Fee.Validate(); err != nil {
 		return err
 	}
 
@@ -373,15 +431,19 @@ func (r *VaultBundlesMigrateRequest) Validate() error {
 		return fmt.Errorf("%w: source or destination vault is nil or the zero address", bind.ErrInvalidRequest)
 	}
 
-	if err := validateAssetsShares(r.Assets, r.Shares); err != nil {
-		return err
+	if !ops.IsUint(r.Assets, 256) || !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: assets %v or shares %v is nil or not a uint256", bind.ErrInvalidRequest, r.Assets, r.Shares)
+	}
+
+	if (r.Assets.Sign() == 0) == (r.Shares.Sign() == 0) {
+		return fmt.Errorf("%w: exactly one of assets %s and shares %s must be zero", bind.ErrInvalidRequest, r.Assets, r.Shares)
 	}
 
 	if !ops.IsUint(r.DestMaxSharePriceE27, 256) || r.DestMaxSharePriceE27.Sign() == 0 {
 		return fmt.Errorf("%w: destMaxSharePriceE27 %v is nil, zero or not a uint256", bind.ErrInvalidRequest, r.DestMaxSharePriceE27)
 	}
 
-	return r.Permit.validate()
+	return r.Permit.Validate()
 }
 
 // VaultExitForceWithdrawRequest is vaultExitBundlesV1ForceWithdrawVaultV2 on Contract: it withdraws ExitAssets from Vault, force-deallocating through Adapter, its only adapter, past the idle and liquidity assets.
@@ -414,7 +476,15 @@ func (r *VaultExitForceWithdrawRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := validateBundleCall(r.Contract, r.Deadline, r.Fee); err != nil {
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, r.Deadline)
+	}
+
+	if err := r.Fee.Validate(); err != nil {
 		return err
 	}
 
@@ -430,7 +500,7 @@ func (r *VaultExitForceWithdrawRequest) Validate() error {
 		return fmt.Errorf("%w: minSharePriceE27 %v is nil or not a uint256", bind.ErrInvalidRequest, r.MinSharePriceE27)
 	}
 
-	return r.Permit.validate()
+	return r.Permit.Validate()
 }
 
 // VaultExitInKindRedemptionRequest is vaultExitBundlesV1InKindRedemptionVaultV2 on Contract: it takes Vault's idle assets and Morpho Blue supply positions of ParamsList through Adapter worth ExitAssets.
@@ -461,8 +531,12 @@ func (r *VaultExitInKindRedemptionRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := validateBundleCall(r.Contract, r.Deadline, nil); err != nil {
-		return err
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, r.Deadline)
 	}
 
 	if r.Vault == nil || r.Vault.IsZero() || r.Adapter == nil || r.Adapter.IsZero() {
@@ -479,7 +553,7 @@ func (r *VaultExitInKindRedemptionRequest) Validate() error {
 		return fmt.Errorf("%w: exitAssets %v is nil, zero or not a uint256", bind.ErrInvalidRequest, r.ExitAssets)
 	}
 
-	return r.Permit.validate()
+	return r.Permit.Validate()
 }
 
 // BlueBundlesSupplyRequest is blueBundlesV1Supply on Contract, a BlueBundlesV1: Fee is deducted from Assets and the rest supplied to Params for msg.sender.
@@ -508,7 +582,15 @@ func (r *BlueBundlesSupplyRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := validateBundleCall(r.Contract, r.Deadline, r.Fee); err != nil {
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, r.Deadline)
+	}
+
+	if err := r.Fee.Validate(); err != nil {
 		return err
 	}
 
@@ -520,7 +602,7 @@ func (r *BlueBundlesSupplyRequest) Validate() error {
 		return fmt.Errorf("%w: assets %v is nil, zero or not a uint256", bind.ErrInvalidRequest, r.Assets)
 	}
 
-	return r.Permit.validate()
+	return r.Permit.Validate()
 }
 
 // BlueBundlesWithdrawRequest is blueBundlesV1Withdraw on Contract: exactly one of Assets and Shares is non-zero, and the reallocation penalties then Fee come out of the withdrawn assets.
@@ -553,7 +635,15 @@ func (r *BlueBundlesWithdrawRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := validateBundleCall(r.Contract, r.Deadline, r.Fee); err != nil {
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, r.Deadline)
+	}
+
+	if err := r.Fee.Validate(); err != nil {
 		return err
 	}
 
@@ -561,15 +651,28 @@ func (r *BlueBundlesWithdrawRequest) Validate() error {
 		return err
 	}
 
-	if err := validateAssetsShares(r.Assets, r.Shares); err != nil {
+	if !ops.IsUint(r.Assets, 256) || !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: assets %v or shares %v is nil or not a uint256", bind.ErrInvalidRequest, r.Assets, r.Shares)
+	}
+
+	if (r.Assets.Sign() == 0) == (r.Shares.Sign() == 0) {
+		return fmt.Errorf("%w: exactly one of assets %s and shares %s must be zero", bind.ErrInvalidRequest, r.Assets, r.Shares)
+	}
+
+	if err := r.Authorization.Validate(); err != nil {
 		return err
 	}
 
-	if err := r.Authorization.validate(); err != nil {
-		return err
+	for i := range r.Reallocations {
+		if err := (&r.Reallocations[i]).Validate(); err != nil {
+			return fmt.Errorf("reallocations[%d]: %w", i, err)
+		}
+		if !r.Reallocations[i].Params.LoanToken.Equal(r.Params.LoanToken) {
+			return fmt.Errorf("%w: reallocations[%d] moves %s, not the loan token %s", bind.ErrInvalidRequest, i, r.Reallocations[i].Params.LoanToken, r.Params.LoanToken)
+		}
 	}
 
-	return validateReallocations(r.Reallocations, r.Params.LoanToken)
+	return nil
 }
 
 // BlueBundlesBorrowRequest is blueBundlesV1SupplyCollateralAndBorrow on Contract: it supplies CollateralAssets and borrows BorrowAssets, paying the reallocation penalties then Fee out of the borrowed assets.
@@ -606,7 +709,15 @@ func (r *BlueBundlesBorrowRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := validateBundleCall(r.Contract, r.Deadline, r.Fee); err != nil {
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, r.Deadline)
+	}
+
+	if err := r.Fee.Validate(); err != nil {
 		return err
 	}
 
@@ -630,15 +741,24 @@ func (r *BlueBundlesBorrowRequest) Validate() error {
 		return fmt.Errorf("%w: maxLtv %v is nil or not a uint256", bind.ErrInvalidRequest, r.MaxLtv)
 	}
 
-	if err := r.Permit.validate(); err != nil {
+	if err := r.Permit.Validate(); err != nil {
 		return err
 	}
 
-	if err := r.Authorization.validate(); err != nil {
+	if err := r.Authorization.Validate(); err != nil {
 		return err
 	}
 
-	return validateReallocations(r.Reallocations, r.Params.LoanToken)
+	for i := range r.Reallocations {
+		if err := (&r.Reallocations[i]).Validate(); err != nil {
+			return fmt.Errorf("reallocations[%d]: %w", i, err)
+		}
+		if !r.Reallocations[i].Params.LoanToken.Equal(r.Params.LoanToken) {
+			return fmt.Errorf("%w: reallocations[%d] moves %s, not the loan token %s", bind.ErrInvalidRequest, i, r.Reallocations[i].Params.LoanToken, r.Params.LoanToken)
+		}
+	}
+
+	return nil
 }
 
 // BlueBundlesRepayRequest is blueBundlesV1RepayAndWithdrawCollateral on Contract: it pulls MaxRepayAssets, repays by RepayAssets or RepayShares (MaxUint256 for all) plus Fee on top, withdraws CollateralAssets and refunds the rest.
@@ -677,7 +797,15 @@ func (r *BlueBundlesRepayRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := validateBundleCall(r.Contract, r.Deadline, r.Fee); err != nil {
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, r.Deadline)
+	}
+
+	if err := r.Fee.Validate(); err != nil {
 		return err
 	}
 
@@ -705,11 +833,11 @@ func (r *BlueBundlesRepayRequest) Validate() error {
 		return fmt.Errorf("%w: maxLtv %v is nil or not a uint256", bind.ErrInvalidRequest, r.MaxLtv)
 	}
 
-	if err := r.Permit.validate(); err != nil {
+	if err := r.Permit.Validate(); err != nil {
 		return err
 	}
 
-	return r.Authorization.validate()
+	return r.Authorization.Validate()
 }
 
 // BlueBundlesMigrateRequest is blueBundlesV1MigrateBorrowPosition on Contract: it moves msg.sender's whole SourceParams position to DestParams, borrowing the repaid debt plus Fee on top and the reallocation penalties.
@@ -742,7 +870,15 @@ func (r *BlueBundlesMigrateRequest) Validate() error {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
 
-	if err := validateBundleCall(r.Contract, r.Deadline, r.Fee); err != nil {
+	if r.Contract == nil || r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is nil or the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.IsUint(r.Deadline, 256) {
+		return fmt.Errorf("%w: deadline %v is nil or not a uint256", bind.ErrInvalidRequest, r.Deadline)
+	}
+
+	if err := r.Fee.Validate(); err != nil {
 		return err
 	}
 
@@ -762,11 +898,20 @@ func (r *BlueBundlesMigrateRequest) Validate() error {
 		return fmt.Errorf("%w: maxLtv %v is nil or not a uint256", bind.ErrInvalidRequest, r.MaxLtv)
 	}
 
-	if err := r.Authorization.validate(); err != nil {
+	if err := r.Authorization.Validate(); err != nil {
 		return err
 	}
 
-	return validateReallocations(r.Reallocations, r.DestParams.LoanToken)
+	for i := range r.Reallocations {
+		if err := (&r.Reallocations[i]).Validate(); err != nil {
+			return fmt.Errorf("reallocations[%d]: %w", i, err)
+		}
+		if !r.Reallocations[i].Params.LoanToken.Equal(r.DestParams.LoanToken) {
+			return fmt.Errorf("%w: reallocations[%d] moves %s, not the loan token %s", bind.ErrInvalidRequest, i, r.Reallocations[i].Params.LoanToken, r.DestParams.LoanToken)
+		}
+	}
+
+	return nil
 }
 
 // AllocatorVaultData is the public allocator's vaultData: whether idle assets can be allocated and the WAD-scaled penalty per allocated asset.

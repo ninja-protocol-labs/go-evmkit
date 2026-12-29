@@ -224,7 +224,6 @@ func TestVaultV2MapRevertErrorKeepsTheRPCError(t *testing.T) {
 
 	dial := errors.New("dial tcp: connection refused")
 	require.Equal(t, dial, MapRevertError(dial))
-	require.Equal(t, dial, mapVaultV2RevertError(dial))
 
 	var nilErr *rpc.ResponseError
 	require.NoError(t, MapRevertError(nilErr))
@@ -232,7 +231,6 @@ func TestVaultV2MapRevertErrorKeepsTheRPCError(t *testing.T) {
 	insufficient, err := abi.NewError("ERC20InsufficientBalance", abi.NewTypes(abi.Address, abi.Uint256, abi.Uint256)).Encode(types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52"), big.NewInt(1), big.NewInt(2))
 	require.NoError(t, err)
 	assetErr := fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: []byte(`"` + encoding.Hex.EncodePrefixed(insufficient) + `"`)})
-	require.ErrorIs(t, MapRevertError(assetErr), ErrUnknown)
-	require.ErrorIs(t, mapVaultV2RevertError(assetErr), erc20.ErrInsufficientBalance)
-	require.False(t, errors.Is(mapVaultV2RevertError(assetErr), ErrUnknown))
+	require.ErrorIs(t, MapRevertError(assetErr), erc20.ErrInsufficientBalance)
+	require.False(t, errors.Is(MapRevertError(assetErr), ErrUnknown))
 }

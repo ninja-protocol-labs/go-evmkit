@@ -161,14 +161,6 @@ var blueRevertReasons = map[string]error{
 	"max uint128 exceeded":        ErrMaxUint128Exceeded,
 }
 
-// marketParamsValue returns p as the positional tuple value the codec takes.
-func marketParamsValue(p *MarketParams) ([]any, error) {
-	if p == nil {
-		return nil, errors.New("market params is nil")
-	}
-	return []any{p.LoanToken, p.CollateralToken, p.Oracle, p.Irm, p.Lltv}, nil
-}
-
 // EncodeBlueOwner returns the calldata for owner().
 func EncodeBlueOwner() []byte {
 	return blueOwnerFn.SelectorBytes()
@@ -301,24 +293,31 @@ func DecodeBlueMarket(data []byte) (*Market, error) {
 	if err != nil {
 		return nil, fmt.Errorf("morpho: decodeBlueMarket: %w", err)
 	}
-	m, err := marketFromValues(vals)
-	if err != nil {
-		return nil, fmt.Errorf("morpho: decodeBlueMarket: %w", err)
+	totalSupplyAssets, ok := vals[0].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("morpho: decodeBlueMarket: unexpected decoded type for totalSupplyAssets: %T", vals[0])
 	}
-	return m, nil
-}
-
-// marketFromValues builds a Market from the six decoded uint128 fields.
-func marketFromValues(vals []any) (*Market, error) {
-	fields := make([]*big.Int, 6)
-	for i := range fields {
-		v, ok := vals[i].(*big.Int)
-		if !ok {
-			return nil, fmt.Errorf("unexpected decoded type for market field %d: %T", i, vals[i])
-		}
-		fields[i] = v
+	totalSupplyShares, ok := vals[1].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("morpho: decodeBlueMarket: unexpected decoded type for totalSupplyShares: %T", vals[1])
 	}
-	return NewMarket(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5]), nil
+	totalBorrowAssets, ok := vals[2].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("morpho: decodeBlueMarket: unexpected decoded type for totalBorrowAssets: %T", vals[2])
+	}
+	totalBorrowShares, ok := vals[3].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("morpho: decodeBlueMarket: unexpected decoded type for totalBorrowShares: %T", vals[3])
+	}
+	lastUpdate, ok := vals[4].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("morpho: decodeBlueMarket: unexpected decoded type for lastUpdate: %T", vals[4])
+	}
+	fee, ok := vals[5].(*big.Int)
+	if !ok {
+		return nil, fmt.Errorf("morpho: decodeBlueMarket: unexpected decoded type for fee: %T", vals[5])
+	}
+	return NewMarket(totalSupplyAssets, totalSupplyShares, totalBorrowAssets, totalBorrowShares, lastUpdate, fee), nil
 }
 
 // EncodeBluePosition returns the calldata for position(id, user).
@@ -385,7 +384,7 @@ func DecodeBlueIDToMarketParams(data []byte) (*MarketParams, error) {
 
 // EncodeBlueSupply returns the calldata for supply(marketParams, assets, shares, onBehalf, "") without a callback.
 func EncodeBlueSupply(params *MarketParams, assets, shares *big.Int, onBehalf *types.Address) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueSupply: %w", err)
 	}
@@ -398,7 +397,7 @@ func EncodeBlueSupply(params *MarketParams, assets, shares *big.Int, onBehalf *t
 
 // EncodeBlueWithdraw returns the calldata for withdraw(marketParams, assets, shares, onBehalf, receiver).
 func EncodeBlueWithdraw(params *MarketParams, assets, shares *big.Int, onBehalf, receiver *types.Address) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueWithdraw: %w", err)
 	}
@@ -411,7 +410,7 @@ func EncodeBlueWithdraw(params *MarketParams, assets, shares *big.Int, onBehalf,
 
 // EncodeBlueBorrow returns the calldata for borrow(marketParams, assets, shares, onBehalf, receiver).
 func EncodeBlueBorrow(params *MarketParams, assets, shares *big.Int, onBehalf, receiver *types.Address) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueBorrow: %w", err)
 	}
@@ -424,7 +423,7 @@ func EncodeBlueBorrow(params *MarketParams, assets, shares *big.Int, onBehalf, r
 
 // EncodeBlueRepay returns the calldata for repay(marketParams, assets, shares, onBehalf, "") without a callback.
 func EncodeBlueRepay(params *MarketParams, assets, shares *big.Int, onBehalf *types.Address) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueRepay: %w", err)
 	}
@@ -454,7 +453,7 @@ func DecodeBlueAssetsShares(data []byte) (*AssetsShares, error) {
 
 // EncodeBlueSupplyCollateral returns the calldata for supplyCollateral(marketParams, assets, onBehalf, "") without a callback.
 func EncodeBlueSupplyCollateral(params *MarketParams, assets *big.Int, onBehalf *types.Address) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueSupplyCollateral: %w", err)
 	}
@@ -467,7 +466,7 @@ func EncodeBlueSupplyCollateral(params *MarketParams, assets *big.Int, onBehalf 
 
 // EncodeBlueWithdrawCollateral returns the calldata for withdrawCollateral(marketParams, assets, onBehalf, receiver).
 func EncodeBlueWithdrawCollateral(params *MarketParams, assets *big.Int, onBehalf, receiver *types.Address) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueWithdrawCollateral: %w", err)
 	}
@@ -508,7 +507,7 @@ func EncodeBlueSetAuthorizationWithSig(authorization *Authorization, sig *types.
 
 // EncodeBlueAccrueInterest returns the calldata for accrueInterest(marketParams).
 func EncodeBlueAccrueInterest(params *MarketParams) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeBlueAccrueInterest: %w", err)
 	}
@@ -521,7 +520,7 @@ func EncodeBlueAccrueInterest(params *MarketParams) ([]byte, error) {
 
 // EncodeIrmBorrowRateView returns the calldata for an IRM's borrowRateView(marketParams, market).
 func EncodeIrmBorrowRateView(params *MarketParams, market *Market) ([]byte, error) {
-	mp, err := marketParamsValue(params)
+	mp, err := params.Value()
 	if err != nil {
 		return nil, fmt.Errorf("morpho: encodeIrmBorrowRateView: %w", err)
 	}

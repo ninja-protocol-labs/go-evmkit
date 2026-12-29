@@ -15,7 +15,7 @@ var sharePriceScale = ops.Pow10(27)
 
 // Deduct returns the fee a bundle deducts from assets, floor(assets*Pct/1e18): deposits, supplies, withdrawals and borrows net of penalties.
 func (f *ReferralFee) Deduct(assets *big.Int) (*big.Int, error) {
-	if err := f.validate(); err != nil {
+	if err := f.Validate(); err != nil {
 		return nil, fmt.Errorf("morpho: referralFeeDeduct: %w", err)
 	}
 	if !ops.IsUint(assets, 256) {
@@ -24,16 +24,16 @@ func (f *ReferralFee) Deduct(assets *big.Int) (*big.Int, error) {
 	if f == nil {
 		return new(big.Int), nil
 	}
-	v, err := mulDiv(assets, f.Pct, wad, ops.RoundDown)
-	if err != nil {
-		return nil, fmt.Errorf("morpho: referralFeeDeduct: %w", err)
+	v, ok := ops.MulDivUint256(assets, f.Pct, wad, ops.RoundDown)
+	if !ok {
+		return nil, fmt.Errorf("morpho: referralFeeDeduct: %w", ErrMathReverts)
 	}
 	return v, nil
 }
 
 // OnTop returns the fee a bundle charges on top of repaid assets, floor(assets*Pct/(1e18-Pct)): repays and borrow migrations.
 func (f *ReferralFee) OnTop(assets *big.Int) (*big.Int, error) {
-	if err := f.validate(); err != nil {
+	if err := f.Validate(); err != nil {
 		return nil, fmt.Errorf("morpho: referralFeeOnTop: %w", err)
 	}
 	if !ops.IsUint(assets, 256) {
@@ -42,16 +42,16 @@ func (f *ReferralFee) OnTop(assets *big.Int) (*big.Int, error) {
 	if f == nil {
 		return new(big.Int), nil
 	}
-	v, err := mulDiv(assets, f.Pct, new(big.Int).Sub(wad, f.Pct), ops.RoundDown)
-	if err != nil {
-		return nil, fmt.Errorf("morpho: referralFeeOnTop: %w", err)
+	v, ok := ops.MulDivUint256(assets, f.Pct, new(big.Int).Sub(wad, f.Pct), ops.RoundDown)
+	if !ok {
+		return nil, fmt.Errorf("morpho: referralFeeOnTop: %w", ErrMathReverts)
 	}
 	return v, nil
 }
 
 // Gross returns floor(net*1e18/(1e18-Pct)), the amount to pass so that net is left after Deduct; add the reallocation penalties for a borrow or withdrawal.
 func (f *ReferralFee) Gross(net *big.Int) (*big.Int, error) {
-	if err := f.validate(); err != nil {
+	if err := f.Validate(); err != nil {
 		return nil, fmt.Errorf("morpho: referralFeeGross: %w", err)
 	}
 	if !ops.IsUint(net, 256) {
@@ -60,9 +60,9 @@ func (f *ReferralFee) Gross(net *big.Int) (*big.Int, error) {
 	if f == nil {
 		return new(big.Int).Set(net), nil
 	}
-	v, err := mulDiv(net, wad, new(big.Int).Sub(wad, f.Pct), ops.RoundDown)
-	if err != nil {
-		return nil, fmt.Errorf("morpho: referralFeeGross: %w", err)
+	v, ok := ops.MulDivUint256(net, wad, new(big.Int).Sub(wad, f.Pct), ops.RoundDown)
+	if !ok {
+		return nil, fmt.Errorf("morpho: referralFeeGross: %w", ErrMathReverts)
 	}
 	return v, nil
 }
@@ -74,9 +74,9 @@ func PenaltyAssets(allocations []PublicAllocation) (*big.Int, error) {
 		if !ops.IsUint(allocations[i].Assets, 128) {
 			return nil, fmt.Errorf("morpho: penaltyAssets: %w: allocations[%d] assets %v is nil or not a uint128", bind.ErrInvalidRequest, i, allocations[i].Assets)
 		}
-		v, err := mulDiv(allocations[i].Assets, new(big.Int).SetUint64(allocations[i].Penalty), wad, ops.RoundUp)
-		if err != nil {
-			return nil, fmt.Errorf("morpho: penaltyAssets: %w", err)
+		v, ok := ops.MulDivUint256(allocations[i].Assets, new(big.Int).SetUint64(allocations[i].Penalty), wad, ops.RoundUp)
+		if !ok {
+			return nil, fmt.Errorf("morpho: penaltyAssets: %w", ErrMathReverts)
 		}
 		total.Add(total, v)
 	}
@@ -91,9 +91,9 @@ func DepositSharePriceE27(assets, shares *big.Int) (*big.Int, error) {
 	if !ops.IsUint(assets, 256) || !ops.IsUint(shares, 256) || shares.Sign() == 0 {
 		return nil, fmt.Errorf("morpho: depositSharePriceE27: %w: assets %v or shares %v is nil, not a uint256 or zero shares", bind.ErrInvalidRequest, assets, shares)
 	}
-	v, err := mulDiv(assets, sharePriceScale, shares, ops.RoundUp)
-	if err != nil {
-		return nil, fmt.Errorf("morpho: depositSharePriceE27: %w", err)
+	v, ok := ops.MulDivUint256(assets, sharePriceScale, shares, ops.RoundUp)
+	if !ok {
+		return nil, fmt.Errorf("morpho: depositSharePriceE27: %w", ErrMathReverts)
 	}
 	return v, nil
 }
@@ -103,9 +103,9 @@ func ExitSharePriceE27(assets, shares *big.Int) (*big.Int, error) {
 	if !ops.IsUint(assets, 256) || !ops.IsUint(shares, 256) || shares.Sign() == 0 {
 		return nil, fmt.Errorf("morpho: exitSharePriceE27: %w: assets %v or shares %v is nil, not a uint256 or zero shares", bind.ErrInvalidRequest, assets, shares)
 	}
-	v, err := mulDiv(assets, sharePriceScale, shares, ops.RoundDown)
-	if err != nil {
-		return nil, fmt.Errorf("morpho: exitSharePriceE27: %w", err)
+	v, ok := ops.MulDivUint256(assets, sharePriceScale, shares, ops.RoundDown)
+	if !ok {
+		return nil, fmt.Errorf("morpho: exitSharePriceE27: %w", ErrMathReverts)
 	}
 	return v, nil
 }

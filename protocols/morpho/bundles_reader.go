@@ -3,7 +3,6 @@ package morpho
 import (
 	"context"
 	"fmt"
-	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
 	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
@@ -37,17 +36,6 @@ func NewBundlesReader(c rpc.Client) *BundlesReader {
 	}
 }
 
-// checkNativeValue accepts native value only as the bundles wrap it: with no permit and equal to the amount it replaces.
-func checkNativeValue(value, amount *big.Int, permit *TokenPermit) error {
-	if permit != nil && permit.Kind != PermitKindNone {
-		return fmt.Errorf("%w: value %s sent with a permit, which the bundle rejects", bind.ErrInvalidRequest, value)
-	}
-	if value.Cmp(amount) != 0 {
-		return fmt.Errorf("%w: value %s differs from the amount %s it wraps", bind.ErrInvalidRequest, value, amount)
-	}
-	return nil
-}
-
 // CallVaultBundlesDeposit simulates vaultBundlesV1Deposit as opts.From, which pays req.Assets, or opts.Value of native token when the vault asset is the wrapped native token.
 func (r *BundlesReader) CallVaultBundlesDeposit(ctx context.Context, opts *bind.CallOptions, req *VaultBundlesDepositRequest) error {
 	if err := req.Validate(); err != nil {
@@ -59,8 +47,11 @@ func (r *BundlesReader) CallVaultBundlesDeposit(ctx context.Context, opts *bind.
 	}
 
 	if !ops.BigIsZero(opts.Value) {
-		if err := checkNativeValue(opts.Value, req.Assets, req.Permit); err != nil {
-			return fmt.Errorf("morpho: callVaultBundlesDeposit: %w", err)
+		if req.Permit != nil && req.Permit.Kind != PermitKindNone {
+			return fmt.Errorf("morpho: callVaultBundlesDeposit: %w: value %s sent with a permit, which the bundle rejects", bind.ErrInvalidRequest, opts.Value)
+		}
+		if opts.Value.Cmp(req.Assets) != 0 {
+			return fmt.Errorf("morpho: callVaultBundlesDeposit: %w: value %s differs from the amount %s it wraps", bind.ErrInvalidRequest, opts.Value, req.Assets)
 		}
 	}
 
@@ -70,7 +61,7 @@ func (r *BundlesReader) CallVaultBundlesDeposit(ctx context.Context, opts *bind.
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callVaultBundlesDeposit: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callVaultBundlesDeposit: %w", MapRevertError(err))
 	}
 
 	return nil
@@ -96,7 +87,7 @@ func (r *BundlesReader) CallVaultBundlesWithdraw(ctx context.Context, opts *bind
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callVaultBundlesWithdraw: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callVaultBundlesWithdraw: %w", MapRevertError(err))
 	}
 
 	return nil
@@ -122,7 +113,7 @@ func (r *BundlesReader) CallVaultBundlesMigrate(ctx context.Context, opts *bind.
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callVaultBundlesMigrate: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callVaultBundlesMigrate: %w", MapRevertError(err))
 	}
 
 	return nil
@@ -148,7 +139,7 @@ func (r *BundlesReader) CallVaultExitForceWithdraw(ctx context.Context, opts *bi
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callVaultExitForceWithdraw: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callVaultExitForceWithdraw: %w", MapRevertError(err))
 	}
 
 	return nil
@@ -174,7 +165,7 @@ func (r *BundlesReader) CallVaultExitInKindRedemption(ctx context.Context, opts 
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callVaultExitInKindRedemption: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callVaultExitInKindRedemption: %w", MapRevertError(err))
 	}
 
 	return nil
@@ -191,8 +182,11 @@ func (r *BundlesReader) CallBlueBundlesSupply(ctx context.Context, opts *bind.Ca
 	}
 
 	if !ops.BigIsZero(opts.Value) {
-		if err := checkNativeValue(opts.Value, req.Assets, req.Permit); err != nil {
-			return fmt.Errorf("morpho: callBlueBundlesSupply: %w", err)
+		if req.Permit != nil && req.Permit.Kind != PermitKindNone {
+			return fmt.Errorf("morpho: callBlueBundlesSupply: %w: value %s sent with a permit, which the bundle rejects", bind.ErrInvalidRequest, opts.Value)
+		}
+		if opts.Value.Cmp(req.Assets) != 0 {
+			return fmt.Errorf("morpho: callBlueBundlesSupply: %w: value %s differs from the amount %s it wraps", bind.ErrInvalidRequest, opts.Value, req.Assets)
 		}
 	}
 
@@ -202,7 +196,7 @@ func (r *BundlesReader) CallBlueBundlesSupply(ctx context.Context, opts *bind.Ca
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callBlueBundlesSupply: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callBlueBundlesSupply: %w", MapRevertError(err))
 	}
 
 	return nil
@@ -228,7 +222,7 @@ func (r *BundlesReader) CallBlueBundlesWithdraw(ctx context.Context, opts *bind.
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callBlueBundlesWithdraw: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callBlueBundlesWithdraw: %w", MapRevertError(err))
 	}
 
 	return nil
@@ -245,8 +239,11 @@ func (r *BundlesReader) CallBlueBundlesSupplyCollateralAndBorrow(ctx context.Con
 	}
 
 	if !ops.BigIsZero(opts.Value) {
-		if err := checkNativeValue(opts.Value, req.CollateralAssets, req.Permit); err != nil {
-			return fmt.Errorf("morpho: callBlueBundlesSupplyCollateralAndBorrow: %w", err)
+		if req.Permit != nil && req.Permit.Kind != PermitKindNone {
+			return fmt.Errorf("morpho: callBlueBundlesSupplyCollateralAndBorrow: %w: value %s sent with a permit, which the bundle rejects", bind.ErrInvalidRequest, opts.Value)
+		}
+		if opts.Value.Cmp(req.CollateralAssets) != 0 {
+			return fmt.Errorf("morpho: callBlueBundlesSupplyCollateralAndBorrow: %w: value %s differs from the amount %s it wraps", bind.ErrInvalidRequest, opts.Value, req.CollateralAssets)
 		}
 	}
 
@@ -256,7 +253,7 @@ func (r *BundlesReader) CallBlueBundlesSupplyCollateralAndBorrow(ctx context.Con
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callBlueBundlesSupplyCollateralAndBorrow: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callBlueBundlesSupplyCollateralAndBorrow: %w", MapRevertError(err))
 	}
 
 	return nil
@@ -273,8 +270,11 @@ func (r *BundlesReader) CallBlueBundlesRepayAndWithdrawCollateral(ctx context.Co
 	}
 
 	if !ops.BigIsZero(opts.Value) {
-		if err := checkNativeValue(opts.Value, req.MaxRepayAssets, req.Permit); err != nil {
-			return fmt.Errorf("morpho: callBlueBundlesRepayAndWithdrawCollateral: %w", err)
+		if req.Permit != nil && req.Permit.Kind != PermitKindNone {
+			return fmt.Errorf("morpho: callBlueBundlesRepayAndWithdrawCollateral: %w: value %s sent with a permit, which the bundle rejects", bind.ErrInvalidRequest, opts.Value)
+		}
+		if opts.Value.Cmp(req.MaxRepayAssets) != 0 {
+			return fmt.Errorf("morpho: callBlueBundlesRepayAndWithdrawCollateral: %w: value %s differs from the amount %s it wraps", bind.ErrInvalidRequest, opts.Value, req.MaxRepayAssets)
 		}
 	}
 
@@ -284,7 +284,7 @@ func (r *BundlesReader) CallBlueBundlesRepayAndWithdrawCollateral(ctx context.Co
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callBlueBundlesRepayAndWithdrawCollateral: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callBlueBundlesRepayAndWithdrawCollateral: %w", MapRevertError(err))
 	}
 
 	return nil
@@ -310,7 +310,7 @@ func (r *BundlesReader) CallBlueBundlesMigrateBorrowPosition(ctx context.Context
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callBlueBundlesMigrateBorrowPosition: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callBlueBundlesMigrateBorrowPosition: %w", MapRevertError(err))
 	}
 
 	return nil
