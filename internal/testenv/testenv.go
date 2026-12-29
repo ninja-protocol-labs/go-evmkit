@@ -123,6 +123,7 @@ type ProtocolAddressBook struct {
 	Aave      AaveAddressBook
 	Lido      LidoAddressBook
 	Morpho    MorphoAddressBook
+	Merkl     MerklAddressBook
 	Arbitrum  ArbitrumAddressBook
 	Optimism  OptimismAddressBook
 	ENS       ENSAddressBook
@@ -196,6 +197,10 @@ type MorphoAddressBook struct {
 	BlueMarket               string
 	MidnightMarket           string
 	MidnightMaturedMarket    string
+}
+
+type MerklAddressBook struct {
+	Distributor string
 }
 
 type ArbitrumAddressBook struct {

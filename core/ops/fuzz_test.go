@@ -641,7 +641,7 @@ func FuzzRescale(f *testing.F) {
 func FuzzBigFromInteger(f *testing.F) {
 	f.Add(uint64(0), int64(0))
 	f.Add(^uint64(0), int64(-1<<63))
-	f.Add(uint64(1<<63), int64(1<<63-1))
+	f.Add(uint64(1)<<63, int64(1<<63-1))
 	f.Fuzz(func(t *testing.T, u uint64, i int64) {
 		require.Equal(t, strconv.FormatUint(u, 10), BigFromUint(u).String())
 		require.Equal(t, strconv.FormatUint(uint64(uint32(u)), 10), BigFromUint(uint32(u)).String())

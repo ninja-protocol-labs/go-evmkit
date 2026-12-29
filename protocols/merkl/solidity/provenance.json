@@ -1,0 +1,61 @@
+{
+  "sources": [
+    {
+      "name": "merkl-contracts",
+      "repo": "https://github.com/AngleProtocol/merkl-contracts",
+      "ref": "main",
+      "commit": "01c99d0b5e5b8aa49ead52d819c21b8cd8f9c85a",
+      "root": "contracts",
+      "path": "distributor",
+      "note": "Distributor.sol is BUSL-1.1 with a change date of 2027-03-01 at the latest to GPL-2.0-or-later, the rest GPL-3.0; Distributor with its interfaces, Errors and UUPSHelper, equal to the Sourcify exact match of the implementations behind 0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae on Ethereum and Base; imports keep the upstream node_modules layout, whose @openzeppelin/contracts 4.9 and contracts-upgradeable 4.9.0 are not vendored"
+    }
+  ],
+  "rewrites": [],
+  "compiler": {
+    "remappings": [
+      "@openzeppelin/=node_modules/@openzeppelin/"
+    ],
+    "profiles": [
+      {
+        "name": "distributor",
+        "solc": "0.8.25",
+        "evm": "cancun",
+        "optimizerRuns": 100,
+        "viaIR": false,
+        "bytecodeHash": "ipfs"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "distributor/Distributor.sol",
+      "source": "merkl-contracts",
+      "sha256": "536d06d8251829f66ccf95e6989138ccd736435e8acac0872a807b780d2191e4",
+      "rewritten": false
+    },
+    {
+      "path": "distributor/interfaces/IAccessControlManager.sol",
+      "source": "merkl-contracts",
+      "sha256": "eba8557df8af50a7734618b399bb47655be20292da39c7b93c4ba3982fec9222",
+      "rewritten": false
+    },
+    {
+      "path": "distributor/interfaces/IClaimRecipient.sol",
+      "source": "merkl-contracts",
+      "sha256": "24f51b758dabe45d5c1d2595ead9928f12c9d11f59362a9e92c26fc41fedcef2",
+      "rewritten": false
+    },
+    {
+      "path": "distributor/utils/Errors.sol",
+      "source": "merkl-contracts",
+      "sha256": "f60b73254b165fea2e265dbd153e9d8759646500e3898af30a5cf7b9ae15a427",
+      "rewritten": false
+    },
+    {
+      "path": "distributor/utils/UUPSHelper.sol",
+      "source": "merkl-contracts",
+      "sha256": "cd5cb09a185396142e456a7bfece6fba3c51372c80b2f74c58e7b3f4a764b06a",
+      "rewritten": false
+    }
+  ]
+}

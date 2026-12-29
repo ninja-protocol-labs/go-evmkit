@@ -446,7 +446,7 @@ func FuzzBlueBundlesBorrowRoundTrip(f *testing.F) {
 func FuzzBundlesMathMatchesReference(f *testing.F) {
 	f.Add([]byte{0x0f, 0x42, 0x40}, []byte{0x0d, 0xe0, 0xb6, 0xb3, 0xa7, 0x64, 0x00, 0x00}, uint64(1_000_000_000_000_000), []byte{0x5a, 0xf3, 0x10, 0x7a, 0x40, 0x00})
 	f.Add([]byte{}, []byte{0x01}, uint64(0), []byte{})
-	f.Add(make([]byte, 16), make([]byte, 32), uint64(1<<63), []byte{0x0d, 0xe0, 0xb6, 0xb3, 0xa7, 0x63, 0xff, 0xff})
+	f.Add(make([]byte, 16), make([]byte, 32), uint64(1)<<63, []byte{0x0d, 0xe0, 0xb6, 0xb3, 0xa7, 0x63, 0xff, 0xff})
 
 	f.Fuzz(func(t *testing.T, assetsRaw, sharesRaw []byte, penalty uint64, pctRaw []byte) {
 		if len(assetsRaw) > 16 {

@@ -61,7 +61,7 @@ func FuzzMidnightDecodersNeverPanic(f *testing.F) {
 func FuzzMidnightMarketRoundTrip(f *testing.F) {
 	f.Add(uint64(8453), []byte{0x83, 0x35}, uint8(2), uint64(860_000_000_000_000_000), uint64(1_801_234_800))
 	f.Add(uint64(1), []byte{}, uint8(1), uint64(0), uint64(0))
-	f.Add(uint64(0), make([]byte, 20), uint8(128), uint64(1_000_000_000_000_000_000), uint64(1<<63))
+	f.Add(uint64(0), make([]byte, 20), uint8(128), uint64(1_000_000_000_000_000_000), uint64(1)<<63)
 
 	f.Fuzz(func(t *testing.T, chainID uint64, seed []byte, count uint8, lltv, maturity uint64) {
 		n := int(count)%midnightMaxCollaterals + 1
@@ -152,7 +152,7 @@ func FuzzMidnightUpdateViewNeverGrowsCredit(f *testing.F) {
 func FuzzMidnightSettlementFeeStaysBetweenBreakpoints(f *testing.F) {
 	f.Add(uint16(10), uint16(20), uint16(30), uint16(40), uint16(50), uint16(60), uint16(70), uint64(1_296_000))
 	f.Add(uint16(0), uint16(0), uint16(0), uint16(0), uint16(0), uint16(0), uint16(0), uint64(0))
-	f.Add(uint16(65535), uint16(0), uint16(65535), uint16(0), uint16(65535), uint16(0), uint16(65535), uint64(1<<63))
+	f.Add(uint16(65535), uint16(0), uint16(65535), uint16(0), uint16(65535), uint16(0), uint16(65535), uint64(1)<<63)
 
 	f.Fuzz(func(t *testing.T, c0, c1, c2, c3, c4, c5, c6 uint16, ttm uint64) {
 		cbps := [7]uint16{c0, c1, c2, c3, c4, c5, c6}
