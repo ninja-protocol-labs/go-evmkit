@@ -1,13 +1,13 @@
 package morpho
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json/v2"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -103,7 +103,7 @@ func TestSolidityMatchesProvenance(t *testing.T) {
 		require.Equal(t, f.SHA256, hex.EncodeToString(sum[:]), rel)
 		rewritten := false
 		for i := range p.Rewrites {
-			if !strings.HasPrefix(rel, (&p.Rewrites[i]).To) && bytes.Contains(b, []byte((&p.Rewrites[i]).To)) {
+			if !strings.HasPrefix(rel, (&p.Rewrites[i]).To) && regexp.MustCompile(`"(\./|(\.\./)+)`+regexp.QuoteMeta((&p.Rewrites[i]).To)).Match(b) {
 				rewritten = true
 			}
 		}

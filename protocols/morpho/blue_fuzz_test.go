@@ -107,3 +107,30 @@ func FuzzBlueDecodersNeverPanic(f *testing.F) {
 		}
 	})
 }
+
+// go test -run '^$' -fuzz '^FuzzReferralFeeGrossLeavesTheNet$' -fuzztime=10s ./protocols/morpho
+func FuzzReferralFeeGrossLeavesTheNet(f *testing.F) {
+	f.Add(uint64(10), []byte{0x3b, 0x9a, 0xca, 0x00})
+	f.Add(uint64(0), []byte{})
+	f.Add(uint64(9_999), make([]byte, 16))
+
+	f.Fuzz(func(t *testing.T, bps uint64, netRaw []byte) {
+		if len(netRaw) > 16 {
+			netRaw = netRaw[:16]
+		}
+		fee := NewReferralFee(ReferralFeePctFromBps(bps%10_000), types.MustNewAddressFromHex("0x3333333333333333333333333333333333333333"))
+		net := new(big.Int).SetBytes(netRaw)
+
+		gross, err := fee.Gross(net)
+		require.NoError(t, err)
+		deducted, err := fee.Deduct(gross)
+		require.NoError(t, err)
+		left := new(big.Int).Sub(gross, deducted)
+		require.GreaterOrEqual(t, left.Cmp(net), 0)
+		require.LessOrEqual(t, new(big.Int).Sub(left, net).Int64(), int64(1))
+
+		onTop, err := fee.OnTop(net)
+		require.NoError(t, err)
+		require.LessOrEqual(t, new(big.Int).Add(net, onTop).Cmp(gross), 0)
+	})
+}
