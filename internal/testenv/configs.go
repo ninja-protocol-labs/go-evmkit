@@ -105,6 +105,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -251,6 +263,18 @@ var configs = map[NetworkType]map[Network]Config{
 						StETH:           "", // Not supported
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
+					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -404,6 +428,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -551,6 +587,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+						AdaptiveCurveIRM:         "0x46415998764C29aB2a25CbeA6254146D50D22687",
+						ChainlinkOracleV2Factory: "0x2DC205F24BCb6B311E5cdf0745B0741648Aebd3d",
+						VaultV2Factory:           "0x4501125508079A99ebBebCE205DeC9593C2b5857",
+						PublicAllocator:          "0xAED282B8aD9257BB1272e93aE63A32A53621e412",
+						Midnight:                 "0xAdedD8ab6dE832766Fedf0FaC4992E5C4D3EA18A",
+						VaultBundlesV1:           "0x2B08A911f48dE25A7e305D910Afb5597aBE8ea7B",
+						VaultExitBundlesV1:       "0xE52E169C342C096C4949ABb944DC9f30E3F5Ea84",
+						BlueBundlesV1:            "0x4D28D900e381eCE4B351302f1Abe588496793A2b",
+						MidnightBundlesV2:        "0x0bF30B530f816a619C3F28a3b9f44C441122555D",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -674,6 +722,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -796,6 +856,18 @@ var configs = map[NetworkType]map[Network]Config{
 						StETH:           "", // Not supported
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
+					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1041,6 +1113,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
 						WithdrawalQueue: "0x889edC2eDab5f40e902b864aD4d7AdE8E412F9B1",
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+						AdaptiveCurveIRM:         "0x870aC11D48B15DB9a138Cf899d20F13F79Ba00BC",
+						ChainlinkOracleV2Factory: "0x3A7bB36Ee3f3eE32A60e9f2b33c1e5f2E83ad766",
+						VaultV2Factory:           "0xA1D94F746dEfa1928926b84fB2596c06926C0405",
+						PublicAllocator:          "0x00b8e1509398ED692C3F326CbAf1694F9A881e27",
+						Midnight:                 "0x471686c42792F93528B000beF54bC10E3aa2045f",
+						VaultBundlesV1:           "0x02912516d49dE997db75B9D7858faAE59209650B",
+						VaultExitBundlesV1:       "0xaf85aF286637A033BE7d59ED8cC566afa3309B02",
+						BlueBundlesV1:            "0x38B0C12AB81976e9417D4ebfe2A34DB6DF22e6AD",
+						MidnightBundlesV2:        "0x78edB268D228529715744211E11A5d50fd2BDbA4",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1164,6 +1248,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1286,6 +1382,18 @@ var configs = map[NetworkType]map[Network]Config{
 						StETH:           "", // Not supported
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
+					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1427,6 +1535,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1549,6 +1669,18 @@ var configs = map[NetworkType]map[Network]Config{
 						StETH:           "", // Not supported
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
+					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1673,6 +1805,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -1795,6 +1939,18 @@ var configs = map[NetworkType]map[Network]Config{
 						StETH:           "", // Not supported
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
+					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1924,6 +2080,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2035,6 +2203,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2145,6 +2325,18 @@ var configs = map[NetworkType]map[Network]Config{
 						StETH:           "", // Not supported
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
+					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2284,6 +2476,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2395,6 +2599,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2505,6 +2721,18 @@ var configs = map[NetworkType]map[Network]Config{
 						StETH:           "", // Not supported
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
+					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2634,6 +2862,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2745,6 +2985,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2855,6 +3107,18 @@ var configs = map[NetworkType]map[Network]Config{
 						StETH:           "", // Not supported
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
+					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2982,6 +3246,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3092,6 +3368,18 @@ var configs = map[NetworkType]map[Network]Config{
 						StETH:           "", // Not supported
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
+					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3204,6 +3492,18 @@ var configs = map[NetworkType]map[Network]Config{
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
 					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -3314,6 +3614,18 @@ var configs = map[NetworkType]map[Network]Config{
 						StETH:           "", // Not supported
 						WstETH:          "", // Not supported
 						WithdrawalQueue: "", // Not supported
+					},
+					Morpho: MorphoAddressBook{
+						Blue:                     "", // Not supported
+						AdaptiveCurveIRM:         "", // Not supported
+						ChainlinkOracleV2Factory: "", // Not supported
+						VaultV2Factory:           "", // Not supported
+						PublicAllocator:          "", // Not supported
+						Midnight:                 "", // Not supported
+						VaultBundlesV1:           "", // Not supported
+						VaultExitBundlesV1:       "", // Not supported
+						BlueBundlesV1:            "", // Not supported
+						MidnightBundlesV2:        "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
