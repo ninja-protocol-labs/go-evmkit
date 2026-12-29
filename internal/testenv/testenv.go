@@ -122,6 +122,7 @@ type ProtocolAddressBook struct {
 	Chainlink ChainlinkAddressBook
 	Aave      AaveAddressBook
 	Lido      LidoAddressBook
+	Morpho    MorphoAddressBook
 	Arbitrum  ArbitrumAddressBook
 	Optimism  OptimismAddressBook
 	ENS       ENSAddressBook
@@ -178,6 +179,19 @@ type LidoAddressBook struct {
 	StETH           string
 	WstETH          string
 	WithdrawalQueue string
+}
+
+type MorphoAddressBook struct {
+	Blue                     string
+	AdaptiveCurveIRM         string
+	ChainlinkOracleV2Factory string
+	VaultV2Factory           string
+	PublicAllocator          string
+	Midnight                 string
+	VaultBundlesV1           string
+	VaultExitBundlesV1       string
+	BlueBundlesV1            string
+	MidnightBundlesV2        string
 }
 
 type ArbitrumAddressBook struct {
