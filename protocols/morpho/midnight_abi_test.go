@@ -1,0 +1,286 @@
+package morpho
+
+import (
+	"errors"
+	"fmt"
+	"math/big"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/abi"
+	"github.com/ninja-protocol-labs/go-evmkit/core/types"
+	"github.com/ninja-protocol-labs/go-evmkit/rpc"
+	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
+)
+
+func TestMidnightCalldataMatchesCast(t *testing.T) {
+	market := NewMidnightMarket(
+		big.NewInt(8453),
+		types.MustNewAddressFromHex("0xAdedD8ab6dE832766Fedf0FaC4992E5C4D3EA18A"),
+		types.MustNewAddressFromHex("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"),
+		[]MidnightCollateralParams{*NewMidnightCollateralParams(types.MustNewAddressFromHex("0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf"), big.NewInt(860_000_000_000_000_000), big.NewInt(300_000_000_000_000_000), types.MustNewAddressFromHex("0x663BECd10daE6C4A3Dcd89F1d76c1174199639B9"))},
+		big.NewInt(1_798_210_800),
+		big.NewInt(3_000_000_000),
+		types.ZeroAddress(),
+		types.ZeroAddress(),
+	)
+	id := types.MustNewHashFromHex("0x9593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da")
+	user := types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")
+	receiver := types.MustNewAddressFromHex("0x2222222222222222222222222222222222222222")
+
+	withdraw, err := EncodeMidnightWithdraw(market, big.NewInt(10_000), user, receiver)
+	require.NoError(t, err)
+	repay, err := EncodeMidnightRepay(market, big.NewInt(10_000), user)
+	require.NoError(t, err)
+	supplyCollateral, err := EncodeMidnightSupplyCollateral(market, 0, big.NewInt(10_000), user)
+	require.NoError(t, err)
+	withdrawCollateral, err := EncodeMidnightWithdrawCollateral(market, 0, big.NewInt(10_000), user, receiver)
+	require.NoError(t, err)
+	isHealthy, err := EncodeMidnightIsHealthy(market, user)
+	require.NoError(t, err)
+	updatePositionView, err := EncodeMidnightUpdatePositionView(market, user)
+	require.NoError(t, err)
+	updatePosition, err := EncodeMidnightUpdatePosition(market, user)
+	require.NoError(t, err)
+	touchMarket, err := EncodeMidnightTouchMarket(market)
+	require.NoError(t, err)
+	setIsAuthorized, err := EncodeMidnightSetIsAuthorized(receiver, true, user)
+	require.NoError(t, err)
+	position, err := EncodeMidnightPosition(id, user)
+	require.NoError(t, err)
+	collateral, err := EncodeMidnightCollateral(id, user, 1)
+	require.NoError(t, err)
+	marketState, err := EncodeMidnightMarketState(id)
+	require.NoError(t, err)
+	toMarket, err := EncodeMidnightToMarket(id)
+	require.NoError(t, err)
+	settlementFee, err := EncodeMidnightSettlementFee(id, big.NewInt(2_592_000))
+	require.NoError(t, err)
+	liquidationLocked, err := EncodeMidnightLiquidationLocked(id, user)
+	require.NoError(t, err)
+	consumed, err := EncodeMidnightConsumed(user, id)
+	require.NoError(t, err)
+	defaultSettlementFeeCbp, err := EncodeMidnightDefaultSettlementFeeCbp(user, 6)
+	require.NoError(t, err)
+	defaultContinuousFee, err := EncodeMidnightDefaultContinuousFee(user)
+	require.NoError(t, err)
+	isLltvEnabled, err := EncodeMidnightIsLltvEnabled(big.NewInt(860_000_000_000_000_000))
+	require.NoError(t, err)
+	isLiquidationCursorEnabled, err := EncodeMidnightIsLiquidationCursorEnabled(big.NewInt(300_000_000_000_000_000))
+	require.NoError(t, err)
+	isAuthorized, err := EncodeMidnightIsAuthorized(user, receiver)
+	require.NoError(t, err)
+	configurator := EncodeMidnightConfigurator()
+	feeSetter := EncodeMidnightFeeSetter()
+	feeClaimer := EncodeMidnightFeeClaimer()
+	tickSpacingSetter := EncodeMidnightTickSpacingSetter()
+	multicall, err := EncodeMidnightMulticall([][]byte{marketState, toMarket})
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name string
+		got  []byte
+		want string
+	}{
+		{"withdraw", withdraw, "0xa6db175000000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000000002710000000000000000000000000111111111111111111111111111111111111111100000000000000000000000022222222222222222222222222222222222222220000000000000000000000000000000000000000000000000000000000002105000000000000000000000000adedd8ab6de832766fedf0fac4992e5c4d3ea18a000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000006b2e84f000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf0000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000429d069189e0000000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b9"},
+		{"repay", repay, "0x6b210f9e00000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000027100000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002400000000000000000000000000000000000000000000000000000000000002105000000000000000000000000adedd8ab6de832766fedf0fac4992e5c4d3ea18a000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000006b2e84f000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf0000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000429d069189e0000000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b90000000000000000000000000000000000000000000000000000000000000000"},
+		{"supplyCollateral", supplyCollateral, "0x32292d9600000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000271000000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000002105000000000000000000000000adedd8ab6de832766fedf0fac4992e5c4d3ea18a000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000006b2e84f000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf0000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000429d069189e0000000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b9"},
+		{"withdrawCollateral", withdrawCollateral, "0xa121e2a900000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002710000000000000000000000000111111111111111111111111111111111111111100000000000000000000000022222222222222222222222222222222222222220000000000000000000000000000000000000000000000000000000000002105000000000000000000000000adedd8ab6de832766fedf0fac4992e5c4d3ea18a000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000006b2e84f000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf0000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000429d069189e0000000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b9"},
+		{"isHealthy", isHealthy, "0x5ce648dc00000000000000000000000000000000000000000000000000000000000000609593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da00000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000002105000000000000000000000000adedd8ab6de832766fedf0fac4992e5c4d3ea18a000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000006b2e84f000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf0000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000429d069189e0000000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b9"},
+		{"updatePositionView", updatePositionView, "0xd4de497400000000000000000000000000000000000000000000000000000000000000609593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da00000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000002105000000000000000000000000adedd8ab6de832766fedf0fac4992e5c4d3ea18a000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000006b2e84f000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf0000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000429d069189e0000000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b9"},
+		{"updatePosition", updatePosition, "0x545e513a000000000000000000000000000000000000000000000000000000000000004000000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000002105000000000000000000000000adedd8ab6de832766fedf0fac4992e5c4d3ea18a000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000006b2e84f000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf0000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000429d069189e0000000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b9"},
+		{"touchMarket", touchMarket, "0xa3330aa300000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000002105000000000000000000000000adedd8ab6de832766fedf0fac4992e5c4d3ea18a000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000006b2e84f000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf0000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000429d069189e0000000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b9"},
+		{"setIsAuthorized", setIsAuthorized, "0xb78212ab000000000000000000000000222222222222222222222222222222222222222200000000000000000000000000000000000000000000000000000000000000010000000000000000000000001111111111111111111111111111111111111111"},
+		{"position", position, "0x93c520629593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da0000000000000000000000001111111111111111111111111111111111111111"},
+		{"collateral", collateral, "0xecdcc72d9593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da00000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000001"},
+		{"marketState", marketState, "0xead29b0b9593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da"},
+		{"toMarket", toMarket, "0xfc20106c9593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da"},
+		{"settlementFee", settlementFee, "0xa9bef8099593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da0000000000000000000000000000000000000000000000000000000000278d00"},
+		{"liquidationLocked", liquidationLocked, "0x1b14c0729593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da0000000000000000000000001111111111111111111111111111111111111111"},
+		{"consumed", consumed, "0xe29dfba800000000000000000000000011111111111111111111111111111111111111119593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da"},
+		{"defaultSettlementFeeCbp", defaultSettlementFeeCbp, "0xc18f47da00000000000000000000000011111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000006"},
+		{"defaultContinuousFee", defaultContinuousFee, "0x265d32c10000000000000000000000001111111111111111111111111111111111111111"},
+		{"isLltvEnabled", isLltvEnabled, "0xb485f3b80000000000000000000000000000000000000000000000000bef55718ad60000"},
+		{"isLiquidationCursorEnabled", isLiquidationCursorEnabled, "0x8d2ba1d60000000000000000000000000000000000000000000000000429d069189e0000"},
+		{"isAuthorized", isAuthorized, "0x65e4ad9e00000000000000000000000011111111111111111111111111111111111111110000000000000000000000002222222222222222222222222222222222222222"},
+		{"configurator", configurator, "0x2b507df8"},
+		{"feeSetter", feeSetter, "0x87cf3ef4"},
+		{"feeClaimer", feeClaimer, "0x81cbd3ea"},
+		{"tickSpacingSetter", tickSpacingSetter, "0x98285e82"},
+		{"multicall", multicall, "0xac9650d800000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000000000000000000024ead29b0b9593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000024fc20106c9593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da00000000000000000000000000000000000000000000000000000000"},
+	} {
+		require.Equal(t, tc.want, encoding.Hex.EncodePrefixed(tc.got), tc.name)
+	}
+
+	_, err = EncodeMidnightSupplyCollateral(market, 1, big.NewInt(1), user)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	_, err = EncodeMidnightWithdrawCollateral(market, -1, big.NewInt(1), user, receiver)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	_, err = EncodeMidnightPosition(nil, user)
+	require.EqualError(t, err, "morpho: encodeMidnightPosition: id is nil")
+	_, err = EncodeMidnightCollateral(id, user, -1)
+	require.EqualError(t, err, "morpho: encodeMidnightCollateral: collateral index -1 is negative")
+	_, err = EncodeMidnightRepay(nil, big.NewInt(1), user)
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+}
+
+func TestMidnightMarketIDMatchesDeployments(t *testing.T) {
+	midnight := types.MustNewAddressFromHex("0xAdedD8ab6dE832766Fedf0FaC4992E5C4D3EA18A")
+	usdc := types.MustNewAddressFromHex("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913")
+	cbBTC := types.MustNewAddressFromHex("0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf")
+	usdcOracle := types.MustNewAddressFromHex("0x4429112b3C00b40Cf295db81cfcdE39d7d5ADC1d")
+	cbBTCOracle := types.MustNewAddressFromHex("0x663BECd10daE6C4A3Dcd89F1d76c1174199639B9")
+
+	active := NewMidnightMarket(big.NewInt(8453), midnight, usdc, []MidnightCollateralParams{
+		*NewMidnightCollateralParams(usdc, big.NewInt(980_000_000_000_000_000), big.NewInt(300_000_000_000_000_000), usdcOracle),
+		*NewMidnightCollateralParams(cbBTC, big.NewInt(860_000_000_000_000_000), big.NewInt(300_000_000_000_000_000), cbBTCOracle),
+	}, big.NewInt(1_801_234_800), big.NewInt(3_000_000_000), types.ZeroAddress(), types.ZeroAddress())
+	id, err := active.ID()
+	require.NoError(t, err)
+	require.Equal(t, "0xccd1c630af2a9d0fb3d9893da7cfe0b8b7f5c1865889cd4232295b4d548e94b9", id.String())
+
+	matured := NewMidnightMarket(big.NewInt(8453), midnight, usdc, []MidnightCollateralParams{
+		*NewMidnightCollateralParams(cbBTC, big.NewInt(860_000_000_000_000_000), big.NewInt(300_000_000_000_000_000), cbBTCOracle),
+	}, big.NewInt(1_798_210_800), big.NewInt(3_000_000_000), types.ZeroAddress(), types.ZeroAddress())
+	id, err = matured.ID()
+	require.NoError(t, err)
+	require.Equal(t, "0x9593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da", id.String())
+
+	unsorted := NewMidnightMarket(big.NewInt(8453), midnight, usdc, []MidnightCollateralParams{
+		*NewMidnightCollateralParams(cbBTC, big.NewInt(860_000_000_000_000_000), big.NewInt(300_000_000_000_000_000), cbBTCOracle),
+		*NewMidnightCollateralParams(usdc, big.NewInt(980_000_000_000_000_000), big.NewInt(300_000_000_000_000_000), usdcOracle),
+	}, big.NewInt(1_801_234_800), big.NewInt(3_000_000_000), types.ZeroAddress(), types.ZeroAddress())
+	_, err = unsorted.ID()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	duplicate := NewMidnightMarket(big.NewInt(8453), midnight, usdc, []MidnightCollateralParams{
+		*NewMidnightCollateralParams(usdc, big.NewInt(980_000_000_000_000_000), big.NewInt(300_000_000_000_000_000), usdcOracle),
+		*NewMidnightCollateralParams(usdc, big.NewInt(980_000_000_000_000_000), big.NewInt(300_000_000_000_000_000), usdcOracle),
+	}, big.NewInt(1_801_234_800), big.NewInt(3_000_000_000), types.ZeroAddress(), types.ZeroAddress())
+	_, err = duplicate.ID()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	empty := NewMidnightMarket(big.NewInt(8453), midnight, usdc, nil, big.NewInt(1_801_234_800), big.NewInt(3_000_000_000), types.ZeroAddress(), types.ZeroAddress())
+	_, err = empty.ID()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	tooMany := NewMidnightMarket(big.NewInt(8453), midnight, usdc, make([]MidnightCollateralParams, 129), big.NewInt(1_801_234_800), big.NewInt(3_000_000_000), types.ZeroAddress(), types.ZeroAddress())
+	_, err = tooMany.ID()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	noGate := NewMidnightMarket(big.NewInt(8453), midnight, usdc, active.CollateralParams, big.NewInt(1_801_234_800), big.NewInt(3_000_000_000), nil, types.ZeroAddress())
+	_, err = noGate.ID()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+	var nilMarket *MidnightMarket
+	_, err = nilMarket.ID()
+	require.ErrorIs(t, err, bind.ErrInvalidRequest)
+}
+
+func TestMidnightDecoders(t *testing.T) {
+	wide := new(big.Int).Lsh(big.NewInt(1), 128)
+
+	ret, err := encoding.Hex.Decode("0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000002105000000000000000000000000adedd8ab6de832766fedf0fac4992e5c4d3ea18a000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000006b2e84f000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cbb7c0000ab88b473b1f5afd9ef808440eed33bf0000000000000000000000000000000000000000000000000bef55718ad600000000000000000000000000000000000000000000000000000429d069189e0000000000000000000000000000663becd10dae6c4a3dcd89f1d76c1174199639b9")
+	require.NoError(t, err)
+	m, err := DecodeMidnightToMarket(ret)
+	require.NoError(t, err)
+	require.Equal(t, "8453", m.ChainID.String())
+	require.True(t, m.Midnight.Equal(types.MustNewAddressFromHex("0xAdedD8ab6dE832766Fedf0FaC4992E5C4D3EA18A")))
+	require.True(t, m.LoanToken.Equal(types.MustNewAddressFromHex("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913")))
+	require.Len(t, m.CollateralParams, 1)
+	require.True(t, (&m.CollateralParams[0]).Token.Equal(types.MustNewAddressFromHex("0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf")))
+	require.Equal(t, "860000000000000000 300000000000000000", fmt.Sprint((&m.CollateralParams[0]).Lltv, " ", (&m.CollateralParams[0]).LiquidationCursor))
+	require.True(t, (&m.CollateralParams[0]).Oracle.Equal(types.MustNewAddressFromHex("0x663BECd10daE6C4A3Dcd89F1d76c1174199639B9")))
+	require.Equal(t, "1798210800 3000000000", fmt.Sprint(m.Maturity, " ", m.RcfThreshold))
+	require.True(t, m.EnterGate.IsZero())
+	require.True(t, m.LiquidatorGate.IsZero())
+	id, err := m.ID()
+	require.NoError(t, err)
+	require.Equal(t, "0x9593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da", id.String())
+	_, err = DecodeMidnightToMarket(ret[:200])
+	require.ErrorContains(t, err, "morpho: decodeMidnightToMarket: ")
+
+	position, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Uint128, abi.Uint128, abi.Uint128, abi.Uint128, abi.Uint128), big.NewInt(1), big.NewInt(2), big.NewInt(3), big.NewInt(4), big.NewInt(5), big.NewInt(6))
+	require.NoError(t, err)
+	p, err := DecodeMidnightPosition(position)
+	require.NoError(t, err)
+	require.Equal(t, "[1 2 3 4 5 6]", fmt.Sprint([]*big.Int{p.Credit, p.PendingFee, p.LastLossFactor, p.LastAccrual, p.Debt, p.CollateralBitmap}))
+	tooWide, err := abi.Pack(abi.NewTypes(abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256, abi.Uint256), wide, big.NewInt(2), big.NewInt(3), big.NewInt(4), big.NewInt(5), big.NewInt(6))
+	require.NoError(t, err)
+	_, err = DecodeMidnightPosition(tooWide)
+	require.ErrorContains(t, err, "morpho: decodeMidnightPosition: ")
+
+	state, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Uint128, abi.Uint128, abi.Uint128, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint16, abi.Uint32, abi.Uint8), big.NewInt(10), big.NewInt(11), big.NewInt(12), big.NewInt(13), uint16(1), uint16(2), uint16(3), uint16(4), uint16(5), uint16(6), uint16(7), uint32(99), uint8(4))
+	require.NoError(t, err)
+	s, err := DecodeMidnightMarketState(state)
+	require.NoError(t, err)
+	require.Equal(t, "[10 11 12 13]", fmt.Sprint([]*big.Int{s.TotalUnits, s.LossFactor, s.Withdrawable, s.ContinuousFeeCredit}))
+	require.Equal(t, [7]uint16{1, 2, 3, 4, 5, 6, 7}, s.SettlementFeeCbps)
+	require.Equal(t, uint32(99), s.ContinuousFee)
+	require.Equal(t, uint8(4), s.TickSpacing)
+	_, err = DecodeMidnightMarketState(state[:400])
+	require.ErrorContains(t, err, "morpho: decodeMidnightMarketState: ")
+
+	updated, err := abi.Pack(abi.NewTypes(abi.Uint128, abi.Uint128, abi.Uint128), big.NewInt(7), big.NewInt(8), big.NewInt(9))
+	require.NoError(t, err)
+	u, err := DecodeMidnightUpdatedPosition(updated)
+	require.NoError(t, err)
+	require.Equal(t, "[7 8 9]", fmt.Sprint([]*big.Int{u.Credit, u.PendingFee, u.AccruedFee}))
+
+	word, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(1))
+	require.NoError(t, err)
+	b, err := DecodeMidnightBool(word)
+	require.NoError(t, err)
+	require.True(t, b)
+	v, err := DecodeMidnightUint128(word)
+	require.NoError(t, err)
+	require.Equal(t, "1", v.String())
+	fee, err := DecodeMidnightSettlementFee(word)
+	require.NoError(t, err)
+	require.Equal(t, "1", fee.String())
+	cbp, err := DecodeMidnightDefaultSettlementFeeCbp(word)
+	require.NoError(t, err)
+	require.Equal(t, uint16(1), cbp)
+	cf, err := DecodeMidnightDefaultContinuousFee(word)
+	require.NoError(t, err)
+	require.Equal(t, uint32(1), cf)
+	touched, err := DecodeMidnightTouchMarket(id.Bytes())
+	require.NoError(t, err)
+	require.True(t, touched.Equal(id))
+	role, err := abi.Pack(abi.NewTypes(abi.Address), types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111"))
+	require.NoError(t, err)
+	a, err := DecodeMidnightRole(role)
+	require.NoError(t, err)
+	require.True(t, a.Equal(types.MustNewAddressFromHex("0x1111111111111111111111111111111111111111")))
+	_, err = DecodeMidnightBool(word[:31])
+	require.ErrorContains(t, err, "morpho: decodeMidnightBool: ")
+}
+
+func TestMidnightRevertErrorsMapToSentinels(t *testing.T) {
+	require.Len(t, midnightRevertErrors, 56)
+	for selector, sentinel := range midnightRevertErrors {
+		_, shadowed := revertErrors[selector]
+		require.False(t, shadowed, sentinel.Error())
+		_, shadowed = bundlesRevertErrors[selector]
+		require.False(t, shadowed, sentinel.Error())
+		require.ErrorIs(t, DecodeError(selector[:]), sentinel)
+	}
+
+	for name, sentinel := range map[string]error{
+		"Unauthorized":                ErrUnauthorized,
+		"MarketNotCreated":            ErrMarketNotCreated,
+		"UnhealthyBorrower":           ErrUnhealthyBorrower,
+		"CastOverflow":                ErrCastOverflow,
+		"NoCode":                      ErrNoCode,
+		"TransferReturnedFalse":       ErrTransferReturnedFalse,
+		"TransferFromReturnedFalse":   ErrTransferFromReturnedFalse,
+		"TooManyActivatedCollaterals": ErrTooManyActivatedCollaterals,
+	} {
+		selector := abi.NewError(name, nil).Selector()
+		require.ErrorIs(t, DecodeError(selector[:]), sentinel, name)
+	}
+
+	data := abi.NewError("UnhealthyBorrower", nil).Selector()
+	wrapped := fmt.Errorf("rpc: eth_call: %w", &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: []byte(`"` + encoding.Hex.EncodePrefixed(data[:]) + `"`)})
+	err := MapRevertError(wrapped)
+	require.ErrorIs(t, err, ErrUnhealthyBorrower)
+	_, isRPC := errors.AsType[*rpc.ResponseError](err)
+	require.True(t, isRPC)
+}

@@ -148,7 +148,7 @@ func (r *PublicAllocatorReader) CallReallocate(ctx context.Context, opts *bind.C
 	}
 
 	if _, err := bind.Call(ctx, r.c, opts, req.Contract, calldata); err != nil {
-		return fmt.Errorf("morpho: callReallocate: %w", mapVaultV2RevertError(err))
+		return fmt.Errorf("morpho: callReallocate: %w", MapRevertError(err))
 	}
 
 	return nil

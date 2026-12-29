@@ -52,7 +52,7 @@ func (w *VaultV2Writer) Deposit(ctx context.Context, opts *bind.TransactOptions,
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: deposit: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: deposit: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -75,7 +75,7 @@ func (w *VaultV2Writer) Mint(ctx context.Context, opts *bind.TransactOptions, re
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: mint: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: mint: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -98,7 +98,7 @@ func (w *VaultV2Writer) Withdraw(ctx context.Context, opts *bind.TransactOptions
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: withdraw: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: withdraw: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -121,7 +121,7 @@ func (w *VaultV2Writer) Redeem(ctx context.Context, opts *bind.TransactOptions, 
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: redeem: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: redeem: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -144,7 +144,7 @@ func (w *VaultV2Writer) ForceDeallocate(ctx context.Context, opts *bind.Transact
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: forceDeallocate: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: forceDeallocate: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -164,7 +164,7 @@ func (w *VaultV2Writer) AccrueInterest(ctx context.Context, opts *bind.TransactO
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: accrueInterest: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: accrueInterest: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -187,7 +187,7 @@ func (w *VaultV2Writer) Multicall(ctx context.Context, opts *bind.TransactOption
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: multicall: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: multicall: %w", MapRevertError(err))
 	}
 
 	return signed, nil

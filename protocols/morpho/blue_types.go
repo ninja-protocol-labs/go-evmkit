@@ -1,6 +1,7 @@
 package morpho
 
 import (
+	"errors"
 	"fmt"
 	"math/big"
 
@@ -61,6 +62,14 @@ func (p *MarketParams) ID() (*types.Hash, error) {
 	return core.Keccak256(encoded), nil
 }
 
+// Value returns p as the positional tuple Value the codec takes.
+func (p *MarketParams) Value() ([]any, error) {
+	if p == nil {
+		return nil, errors.New("market params is nil")
+	}
+	return []any{p.LoanToken, p.CollateralToken, p.Oracle, p.Irm, p.Lltv}, nil
+}
+
 // Market is a Morpho Blue market's state; every field is a uint128, LastUpdate a timestamp and Fee in WAD.
 type Market struct {
 	TotalSupplyAssets *big.Int
@@ -94,6 +103,83 @@ func (m *Market) Validate() error {
 	}
 
 	return nil
+}
+
+// Accrue returns m with interest accrued to timestamp at borrowRate per second (the IRM's borrowRateView on m), as MorphoBalancesLib.expectedMarketBalances does; m is unchanged.
+func (m *Market) Accrue(borrowRate *big.Int, timestamp uint64) (*Market, error) {
+	if err := m.Validate(); err != nil {
+		return nil, fmt.Errorf("morpho: accrue: %w", err)
+	}
+	if !ops.IsUint(borrowRate, 256) {
+		return nil, fmt.Errorf("morpho: accrue: %w: borrow rate %v is nil or not a uint256", bind.ErrInvalidRequest, borrowRate)
+	}
+	now := ops.BigFromUint(timestamp)
+	if now.Cmp(m.LastUpdate) < 0 {
+		return nil, fmt.Errorf("morpho: accrue: %w: timestamp %d is before the last update %s", ErrMathReverts, timestamp, m.LastUpdate)
+	}
+
+	out := NewMarket(new(big.Int).Set(m.TotalSupplyAssets), new(big.Int).Set(m.TotalSupplyShares), new(big.Int).Set(m.TotalBorrowAssets), new(big.Int).Set(m.TotalBorrowShares), now, new(big.Int).Set(m.Fee))
+	elapsed := new(big.Int).Sub(now, m.LastUpdate)
+	if elapsed.Sign() == 0 || m.TotalBorrowAssets.Sign() == 0 || borrowRate.Sign() == 0 {
+		return out, nil
+	}
+
+	growth, err := WTaylorCompounded(borrowRate, elapsed.Uint64())
+	if err != nil {
+		return nil, fmt.Errorf("morpho: accrue: %w", err)
+	}
+	interest, ok := ops.MulDivUint256(m.TotalBorrowAssets, growth, wad, ops.RoundDown)
+	if !ok {
+		return nil, fmt.Errorf("morpho: accrue: %w", ErrMathReverts)
+	}
+	if interest.Cmp(maxUint128) > 0 {
+		return nil, fmt.Errorf("morpho: accrue: %w: interest %s exceeds uint128", ErrMathReverts, interest)
+	}
+	out.TotalBorrowAssets.Add(out.TotalBorrowAssets, interest)
+	out.TotalSupplyAssets.Add(out.TotalSupplyAssets, interest)
+
+	if m.Fee.Sign() != 0 {
+		feeAmount, ok := ops.MulDivUint256(interest, m.Fee, wad, ops.RoundDown)
+		if !ok {
+			return nil, fmt.Errorf("morpho: accrue: %w", ErrMathReverts)
+		}
+		feeShares, err := ToSharesDown(feeAmount, new(big.Int).Sub(out.TotalSupplyAssets, feeAmount), out.TotalSupplyShares)
+		if err != nil {
+			return nil, fmt.Errorf("morpho: accrue: %w", err)
+		}
+		if feeShares.Cmp(maxUint128) > 0 {
+			return nil, fmt.Errorf("morpho: accrue: %w: fee shares %s exceed uint128", ErrMathReverts, feeShares)
+		}
+		out.TotalSupplyShares.Add(out.TotalSupplyShares, feeShares)
+	}
+
+	if out.TotalBorrowAssets.Cmp(maxUint128) > 0 || out.TotalSupplyAssets.Cmp(maxUint128) > 0 || out.TotalSupplyShares.Cmp(maxUint128) > 0 {
+		return nil, fmt.Errorf("morpho: accrue: %w: a market total exceeds uint128", ErrMathReverts)
+	}
+
+	return out, nil
+}
+
+// SupplyAssets returns the assets p's supply shares are worth in m, rounded down as MorphoBalancesLib.expectedSupplyAssets does.
+func (m *Market) SupplyAssets(p *Position) (*big.Int, error) {
+	if err := m.Validate(); err != nil {
+		return nil, fmt.Errorf("morpho: supplyAssets: %w", err)
+	}
+	if p == nil {
+		return nil, fmt.Errorf("morpho: supplyAssets: %w: position is nil", bind.ErrInvalidRequest)
+	}
+	return ToAssetsDown(p.SupplyShares, m.TotalSupplyAssets, m.TotalSupplyShares)
+}
+
+// BorrowAssets returns the assets p owes in m, rounded up as Morpho Blue does for repayment and health.
+func (m *Market) BorrowAssets(p *Position) (*big.Int, error) {
+	if err := m.Validate(); err != nil {
+		return nil, fmt.Errorf("morpho: borrowAssets: %w", err)
+	}
+	if p == nil {
+		return nil, fmt.Errorf("morpho: borrowAssets: %w: position is nil", bind.ErrInvalidRequest)
+	}
+	return ToAssetsUp(p.BorrowShares, m.TotalBorrowAssets, m.TotalBorrowShares)
 }
 
 // Position is an account's position in one market: supply shares, borrow shares and collateral assets.
@@ -453,19 +539,6 @@ func (r *BlueBorrowRateRequest) Validate() error {
 	return r.Market.Validate()
 }
 
-// validateAssetsShares checks the uint256 range and that exactly one of assets and shares is zero, as Morpho Blue requires.
-func validateAssetsShares(assets, shares *big.Int) error {
-	if !ops.IsUint(assets, 256) || !ops.IsUint(shares, 256) {
-		return fmt.Errorf("%w: assets %v or shares %v is nil or not a uint256", bind.ErrInvalidRequest, assets, shares)
-	}
-
-	if (assets.Sign() == 0) == (shares.Sign() == 0) {
-		return fmt.Errorf("%w: exactly one of assets %s and shares %s must be zero", bind.ErrInvalidRequest, assets, shares)
-	}
-
-	return nil
-}
-
 // BlueSupplyRequest is the input of supply and repay on Contract: give Assets or Shares and leave the other zero; repaying all debt takes Shares = the position's borrow shares.
 type BlueSupplyRequest struct {
 	Contract *types.Address
@@ -498,8 +571,12 @@ func (r *BlueSupplyRequest) Validate() error {
 		return err
 	}
 
-	if err := validateAssetsShares(r.Assets, r.Shares); err != nil {
-		return err
+	if !ops.IsUint(r.Assets, 256) || !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: assets %v or shares %v is nil or not a uint256", bind.ErrInvalidRequest, r.Assets, r.Shares)
+	}
+
+	if (r.Assets.Sign() == 0) == (r.Shares.Sign() == 0) {
+		return fmt.Errorf("%w: exactly one of assets %s and shares %s must be zero", bind.ErrInvalidRequest, r.Assets, r.Shares)
 	}
 
 	if r.OnBehalf == nil || r.OnBehalf.IsZero() {
@@ -543,8 +620,12 @@ func (r *BlueWithdrawRequest) Validate() error {
 		return err
 	}
 
-	if err := validateAssetsShares(r.Assets, r.Shares); err != nil {
-		return err
+	if !ops.IsUint(r.Assets, 256) || !ops.IsUint(r.Shares, 256) {
+		return fmt.Errorf("%w: assets %v or shares %v is nil or not a uint256", bind.ErrInvalidRequest, r.Assets, r.Shares)
+	}
+
+	if (r.Assets.Sign() == 0) == (r.Shares.Sign() == 0) {
+		return fmt.Errorf("%w: exactly one of assets %s and shares %s must be zero", bind.ErrInvalidRequest, r.Assets, r.Shares)
 	}
 
 	if r.OnBehalf == nil || r.OnBehalf.IsZero() {

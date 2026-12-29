@@ -850,6 +850,9 @@ func DecodeError(data []byte) error {
 		if err, ok := bundlesRevertErrors[abi.Selector(data[:4])]; ok {
 			return err
 		}
+		if err, ok := midnightRevertErrors[abi.Selector(data[:4])]; ok {
+			return err
+		}
 	}
 	reason, err := abi.DecodeRevert(data)
 	if err != nil {
@@ -861,7 +864,7 @@ func DecodeError(data []byte) error {
 	return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertReason(reason))
 }
 
-// MapRevertError wraps a revert in err with DecodeError's result, keeping err in the chain, and returns other errors unchanged.
+// MapRevertError wraps a revert in err with DecodeError's result, or the ERC-4626 and ERC-20 mapping when Morpho does not know it, and returns other errors unchanged.
 func MapRevertError(err error) error {
 	rpcErr, ok := errors.AsType[*rpc.ResponseError](err)
 	if ok && rpcErr == nil {
@@ -876,18 +879,12 @@ func MapRevertError(err error) error {
 		return err
 	}
 
-	return fmt.Errorf("%w: %w", DecodeError(data), err)
-}
-
-// mapVaultV2RevertError maps Vault V2 errors first, then the ERC-4626 and ERC-20 errors of the asset.
-func mapVaultV2RevertError(err error) error {
-	mapped := MapRevertError(err)
-	if !errors.Is(mapped, ErrUnknown) {
-		return mapped
-	}
-	if fallback := erc4626.MapRevertError(err); !errors.Is(fallback, erc4626.ErrUnknown) {
-		return fallback
+	mapped := DecodeError(data)
+	if errors.Is(mapped, ErrUnknown) {
+		if fallback := erc4626.MapRevertError(err); !errors.Is(fallback, erc4626.ErrUnknown) {
+			return fallback
+		}
 	}
 
-	return mapped
+	return fmt.Errorf("%w: %w", mapped, err)
 }

@@ -42,7 +42,7 @@ func TestBundleRequestsValidate(t *testing.T) {
 		{"deposit fee without recipient", NewVaultBundlesDepositRequest(bundle, vault, one, one, nil, NewReferralFee(one, types.ZeroAddress()), deadline), "invalid request: referral fee recipient is nil or the zero address"},
 		{"deposit zero fee without recipient", NewVaultBundlesDepositRequest(bundle, vault, one, one, nil, NewReferralFee(zero, nil), deadline), ""},
 		{"withdraw both", NewVaultBundlesWithdrawRequest(bundle, vault, one, one, nil, nil, deadline), "invalid request: exactly one of assets 1 and shares 1 must be zero"},
-		{"withdraw bad permit", NewVaultBundlesWithdrawRequest(bundle, vault, one, zero, NewSharesPermit(nil, one, one, nil), nil, deadline), "invalid request: shares permit value <nil>, nonce 1 or deadline 1 is nil or not a uint256"},
+		{"withdraw bad permit", NewVaultBundlesWithdrawRequest(bundle, vault, one, zero, NewSharesPermit(nil, one, one, nil), nil, deadline), "invalid request: shares permit amount <nil>, nonce 1 or deadline 1 is nil or not a uint256"},
 		{"migrate no dest", NewVaultBundlesMigrateRequest(bundle, vault, nil, one, zero, one, nil, nil, deadline), "invalid request: source or destination vault is nil or the zero address"},
 		{"migrate zero price", NewVaultBundlesMigrateRequest(bundle, vault, vault, one, zero, zero, nil, nil, deadline), "invalid request: destMaxSharePriceE27 0 is nil, zero or not a uint256"},
 		{"force withdraw ok", NewVaultExitForceWithdrawRequest(bundle, vault, vault, one, zero, nil, fee, deadline), ""},

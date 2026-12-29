@@ -44,8 +44,11 @@ func (w *BundlesWriter) VaultBundlesDeposit(ctx context.Context, opts *bind.Tran
 	}
 
 	if opts != nil && !ops.BigIsZero(opts.Value) {
-		if err := checkNativeValue(opts.Value, req.Assets, req.Permit); err != nil {
-			return nil, fmt.Errorf("morpho: vaultBundlesDeposit: %w", err)
+		if req.Permit != nil && req.Permit.Kind != PermitKindNone {
+			return nil, fmt.Errorf("morpho: vaultBundlesDeposit: %w: value %s sent with a permit, which the bundle rejects", bind.ErrInvalidRequest, opts.Value)
+		}
+		if opts.Value.Cmp(req.Assets) != 0 {
+			return nil, fmt.Errorf("morpho: vaultBundlesDeposit: %w: value %s differs from the amount %s it wraps", bind.ErrInvalidRequest, opts.Value, req.Assets)
 		}
 	}
 
@@ -56,7 +59,7 @@ func (w *BundlesWriter) VaultBundlesDeposit(ctx context.Context, opts *bind.Tran
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: vaultBundlesDeposit: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: vaultBundlesDeposit: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -79,7 +82,7 @@ func (w *BundlesWriter) VaultBundlesWithdraw(ctx context.Context, opts *bind.Tra
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: vaultBundlesWithdraw: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: vaultBundlesWithdraw: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -102,7 +105,7 @@ func (w *BundlesWriter) VaultBundlesMigrate(ctx context.Context, opts *bind.Tran
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: vaultBundlesMigrate: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: vaultBundlesMigrate: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -125,7 +128,7 @@ func (w *BundlesWriter) VaultExitForceWithdraw(ctx context.Context, opts *bind.T
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: vaultExitForceWithdraw: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: vaultExitForceWithdraw: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -148,7 +151,7 @@ func (w *BundlesWriter) VaultExitInKindRedemption(ctx context.Context, opts *bin
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: vaultExitInKindRedemption: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: vaultExitInKindRedemption: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -161,8 +164,11 @@ func (w *BundlesWriter) BlueBundlesSupply(ctx context.Context, opts *bind.Transa
 	}
 
 	if opts != nil && !ops.BigIsZero(opts.Value) {
-		if err := checkNativeValue(opts.Value, req.Assets, req.Permit); err != nil {
-			return nil, fmt.Errorf("morpho: blueBundlesSupply: %w", err)
+		if req.Permit != nil && req.Permit.Kind != PermitKindNone {
+			return nil, fmt.Errorf("morpho: blueBundlesSupply: %w: value %s sent with a permit, which the bundle rejects", bind.ErrInvalidRequest, opts.Value)
+		}
+		if opts.Value.Cmp(req.Assets) != 0 {
+			return nil, fmt.Errorf("morpho: blueBundlesSupply: %w: value %s differs from the amount %s it wraps", bind.ErrInvalidRequest, opts.Value, req.Assets)
 		}
 	}
 
@@ -173,7 +179,7 @@ func (w *BundlesWriter) BlueBundlesSupply(ctx context.Context, opts *bind.Transa
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: blueBundlesSupply: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: blueBundlesSupply: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -196,7 +202,7 @@ func (w *BundlesWriter) BlueBundlesWithdraw(ctx context.Context, opts *bind.Tran
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: blueBundlesWithdraw: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: blueBundlesWithdraw: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -209,8 +215,11 @@ func (w *BundlesWriter) BlueBundlesSupplyCollateralAndBorrow(ctx context.Context
 	}
 
 	if opts != nil && !ops.BigIsZero(opts.Value) {
-		if err := checkNativeValue(opts.Value, req.CollateralAssets, req.Permit); err != nil {
-			return nil, fmt.Errorf("morpho: blueBundlesSupplyCollateralAndBorrow: %w", err)
+		if req.Permit != nil && req.Permit.Kind != PermitKindNone {
+			return nil, fmt.Errorf("morpho: blueBundlesSupplyCollateralAndBorrow: %w: value %s sent with a permit, which the bundle rejects", bind.ErrInvalidRequest, opts.Value)
+		}
+		if opts.Value.Cmp(req.CollateralAssets) != 0 {
+			return nil, fmt.Errorf("morpho: blueBundlesSupplyCollateralAndBorrow: %w: value %s differs from the amount %s it wraps", bind.ErrInvalidRequest, opts.Value, req.CollateralAssets)
 		}
 	}
 
@@ -221,7 +230,7 @@ func (w *BundlesWriter) BlueBundlesSupplyCollateralAndBorrow(ctx context.Context
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: blueBundlesSupplyCollateralAndBorrow: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: blueBundlesSupplyCollateralAndBorrow: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -234,8 +243,11 @@ func (w *BundlesWriter) BlueBundlesRepayAndWithdrawCollateral(ctx context.Contex
 	}
 
 	if opts != nil && !ops.BigIsZero(opts.Value) {
-		if err := checkNativeValue(opts.Value, req.MaxRepayAssets, req.Permit); err != nil {
-			return nil, fmt.Errorf("morpho: blueBundlesRepayAndWithdrawCollateral: %w", err)
+		if req.Permit != nil && req.Permit.Kind != PermitKindNone {
+			return nil, fmt.Errorf("morpho: blueBundlesRepayAndWithdrawCollateral: %w: value %s sent with a permit, which the bundle rejects", bind.ErrInvalidRequest, opts.Value)
+		}
+		if opts.Value.Cmp(req.MaxRepayAssets) != 0 {
+			return nil, fmt.Errorf("morpho: blueBundlesRepayAndWithdrawCollateral: %w: value %s differs from the amount %s it wraps", bind.ErrInvalidRequest, opts.Value, req.MaxRepayAssets)
 		}
 	}
 
@@ -246,7 +258,7 @@ func (w *BundlesWriter) BlueBundlesRepayAndWithdrawCollateral(ctx context.Contex
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: blueBundlesRepayAndWithdrawCollateral: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: blueBundlesRepayAndWithdrawCollateral: %w", MapRevertError(err))
 	}
 
 	return signed, nil
@@ -269,7 +281,7 @@ func (w *BundlesWriter) BlueBundlesMigrateBorrowPosition(ctx context.Context, op
 
 	signed, err := bind.Transact(ctx, w.c, opts, req.Contract, calldata)
 	if err != nil {
-		return signed, fmt.Errorf("morpho: blueBundlesMigrateBorrowPosition: %w", mapVaultV2RevertError(err))
+		return signed, fmt.Errorf("morpho: blueBundlesMigrateBorrowPosition: %w", MapRevertError(err))
 	}
 
 	return signed, nil
