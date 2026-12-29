@@ -121,6 +121,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -283,6 +286,9 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueMarket:               "", // Not supported
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
+					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -452,6 +458,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -615,6 +624,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "0xccd1c630af2a9d0fb3d9893da7cfe0b8b7f5c1865889cd4232295b4d548e94b9", // USDC loan, USDC 98% + cbBTC 86%, matures 2027-01-29
 						MidnightMaturedMarket:    "0x9593c3a6dba45b6106af8dc8b45ba8c505d90d3d68a3d33f7c278dd921b637da", // USDC loan, cbBTC 86%, matured 2026-12-25
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -754,6 +766,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -892,6 +907,9 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueMarket:               "", // Not supported
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
+					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1153,6 +1171,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "",                                                                   // Not supported
 						MidnightMaturedMarket:    "",                                                                   // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1292,6 +1313,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1430,6 +1454,9 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueMarket:               "", // Not supported
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
+					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1587,6 +1614,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1725,6 +1755,9 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueMarket:               "", // Not supported
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
+					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1865,6 +1898,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2003,6 +2039,9 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueMarket:               "", // Not supported
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
+					},
+					Merkl: MerklAddressBook{
+						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2148,6 +2187,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2275,6 +2317,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2401,6 +2446,9 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueMarket:               "", // Not supported
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
+					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2556,6 +2604,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2683,6 +2734,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2809,6 +2863,9 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueMarket:               "", // Not supported
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
+					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2954,6 +3011,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3081,6 +3141,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3207,6 +3270,9 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueMarket:               "", // Not supported
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
+					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3350,6 +3416,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3476,6 +3545,9 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueMarket:               "", // Not supported
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
+					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3604,6 +3676,9 @@ var configs = map[NetworkType]map[Network]Config{
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
 					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -3730,6 +3805,9 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueMarket:               "", // Not supported
 						MidnightMarket:           "", // Not supported
 						MidnightMaturedMarket:    "", // Not supported
+					},
+					Merkl: MerklAddressBook{
+						Distributor: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported

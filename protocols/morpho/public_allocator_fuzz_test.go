@@ -17,7 +17,7 @@ import (
 func FuzzPublicAllocationRoundTrip(f *testing.F) {
 	f.Add([]byte{0x0f, 0x42, 0x40}, uint64(1_000_000_000_000_000), []byte{0x11}, false, false)
 	f.Add([]byte{}, uint64(0), []byte{}, true, false)
-	f.Add(make([]byte, 17), uint64(1<<63), make([]byte, 20), false, true)
+	f.Add(make([]byte, 17), uint64(1)<<63, make([]byte, 20), false, true)
 
 	f.Fuzz(func(t *testing.T, assetsRaw []byte, penalty uint64, adapterRaw []byte, fromIdle, otherLoan bool) {
 		if len(assetsRaw) > 17 {
