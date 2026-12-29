@@ -841,10 +841,13 @@ func DecodeIsVaultV2(data []byte) (bool, error) {
 	return out, nil
 }
 
-// DecodeError maps a Vault V2 custom error or a Morpho Blue require reason to its sentinel, else ErrUnknown with the reason or raw data.
+// DecodeError maps a Vault V2, bundle or public allocator custom error or a Morpho Blue require reason to its sentinel, else ErrUnknown with the reason or raw data.
 func DecodeError(data []byte) error {
 	if len(data) >= 4 {
 		if err, ok := revertErrors[abi.Selector(data[:4])]; ok {
+			return err
+		}
+		if err, ok := bundlesRevertErrors[abi.Selector(data[:4])]; ok {
 			return err
 		}
 	}

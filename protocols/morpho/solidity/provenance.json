@@ -26,6 +26,24 @@
       "root": "src",
       "path": "vault-v2",
       "note": "GPL-2.0-or-later or BUSL-1.1 at the licensee's choice; VaultV2 and VaultV2Factory, equal to the lib/vault-v2 sources Sourcify verified for VaultV2Factory on Ethereum and Base; adapters and imports/ not vendored yet"
+    },
+    {
+      "name": "bundles",
+      "repo": "https://github.com/morpho-org/bundles",
+      "ref": "main",
+      "commit": "5987d01a1252078517efa550fa66996032611c0c",
+      "root": "src",
+      "path": "bundles",
+      "note": "GPL-2.0-or-later; VaultBundlesV1, VaultExitBundlesV1 and BlueBundlesV1 with their interfaces and TokenLib, equal to the lib/bundles/src sources Sourcify verified on Ethereum and Base; imports keep the upstream lib/ layout, whose submodules are not vendored"
+    },
+    {
+      "name": "blue-public-allocator",
+      "repo": "https://github.com/morpho-org/vault-v2",
+      "ref": "2026-08-13",
+      "commit": "2b139002feaf4631f1c63d880380ca2278df7aec",
+      "root": "src/periphery/blue-public-allocator",
+      "path": "public-allocator",
+      "note": "GPL-2.0-or-later; BluePublicAllocator, equal to the sources Sourcify verified on Ethereum and Base; imports keep the upstream vault-v2 layout and are not rewritten"
     }
   ],
   "rewrites": [
@@ -64,6 +82,22 @@
       },
       {
         "name": "vault-v2",
+        "solc": "0.8.28",
+        "evm": "cancun",
+        "optimizerRuns": 100000,
+        "viaIR": true,
+        "bytecodeHash": "none"
+      },
+      {
+        "name": "bundles",
+        "solc": "0.8.34",
+        "evm": "osaka",
+        "optimizerRuns": 4294967295,
+        "viaIR": true,
+        "bytecodeHash": "none"
+      },
+      {
+        "name": "blue-public-allocator",
         "solc": "0.8.28",
         "evm": "cancun",
         "optimizerRuns": 100000,
@@ -305,6 +339,78 @@
       "path": "vault-v2/libraries/SafeERC20Lib.sol",
       "source": "vault-v2",
       "sha256": "1d41dfba079af0490bdecfa235a1b172bd6f7a93980b94ef2e56081d4501fdaa",
+      "rewritten": false
+    },
+    {
+      "path": "bundles/blue/BlueBundlesV1.sol",
+      "source": "bundles",
+      "sha256": "2615f5960120e41eb762b8b0eb623f939f528e7988da6287b39e02f370cf2da9",
+      "rewritten": false
+    },
+    {
+      "path": "bundles/blue/interfaces/IBlueBundlesV1.sol",
+      "source": "bundles",
+      "sha256": "74c2fc0fd5a1c41b9a9c1e24754bedd1c40526263f1e480f93aa5dc3acbfc8b8",
+      "rewritten": false
+    },
+    {
+      "path": "bundles/blue/interfaces/IBluePublicAllocator.sol",
+      "source": "bundles",
+      "sha256": "bb0308d06f4da2e36153aa3c866dde20d28e3ba8310b206dd409d7c78e189e09",
+      "rewritten": false
+    },
+    {
+      "path": "bundles/libraries/TokenLib.sol",
+      "source": "bundles",
+      "sha256": "f4248c430cf6b89a986934cbdddbdcea4619b07a84f22bbdf8281b20512fab98",
+      "rewritten": false
+    },
+    {
+      "path": "bundles/libraries/interfaces/IERC20Permit.sol",
+      "source": "bundles",
+      "sha256": "f5a5f4da0a41863a8bad512536a934f9277e35f985d484035235d134d9f3a701",
+      "rewritten": false
+    },
+    {
+      "path": "bundles/libraries/interfaces/IWNative.sol",
+      "source": "bundles",
+      "sha256": "ceaf03f4f7bc9641b923570ba5808ec56414f9ac6d7575c1e18fd7fb6c636d6a",
+      "rewritten": false
+    },
+    {
+      "path": "bundles/vault-exit/VaultExitBundlesV1.sol",
+      "source": "bundles",
+      "sha256": "23d0916d1ecd73f06a5b7039e4d00dbf31e4c971c49c715d554b498b6b6c2371",
+      "rewritten": false
+    },
+    {
+      "path": "bundles/vault-exit/interfaces/IVaultExitBundlesV1.sol",
+      "source": "bundles",
+      "sha256": "9860eec5d453c6f0af06145cd568686cbf5ccfd521f62bfd0bc236065b268183",
+      "rewritten": false
+    },
+    {
+      "path": "bundles/vault/VaultBundlesV1.sol",
+      "source": "bundles",
+      "sha256": "0876464f063d3e58951f81d68fa76cfe707ec07bc94c374631c56294e0a1ac16",
+      "rewritten": false
+    },
+    {
+      "path": "bundles/vault/interfaces/IVaultBundlesV1.sol",
+      "source": "bundles",
+      "sha256": "1ec5a9983752e24961775d0923d1a244d5788e891f25aeb5937844aa0ab44c6b",
+      "rewritten": false
+    },
+    {
+      "path": "public-allocator/BluePublicAllocator.sol",
+      "source": "blue-public-allocator",
+      "sha256": "ec636a7442bd652399b58b38f01b89e430d74daf40721ec8106823a941bc5d33",
+      "rewritten": false
+    },
+    {
+      "path": "public-allocator/interfaces/IBluePublicAllocator.sol",
+      "source": "blue-public-allocator",
+      "sha256": "abeaef99a42edab6a8220e6283f4728d4c5accbaf6cb319fa7772d4501fcde55",
       "rewritten": false
     }
   ]
