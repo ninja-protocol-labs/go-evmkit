@@ -117,6 +117,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
@@ -277,6 +278,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -442,6 +444,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -601,7 +604,8 @@ var configs = map[NetworkType]map[Network]Config{
 						VaultExitBundlesV1:       "0xE52E169C342C096C4949ABb944DC9f30E3F5Ea84",
 						BlueBundlesV1:            "0x4D28D900e381eCE4B351302f1Abe588496793A2b",
 						MidnightBundlesV2:        "0x0bF30B530f816a619C3F28a3b9f44C441122555D",
-						VaultV2:                  "0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9", // Steakhouse Prime USDC
+						VaultV2:                  "0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9",                         // Steakhouse Prime USDC
+						BlueMarket:               "0x8793cf302b8ffd655ab97bd1c695dbd967807e8367a65cb2f4edaf1380ba1bda", // WETH/USDC 86%
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -738,6 +742,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -874,6 +879,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1130,7 +1136,8 @@ var configs = map[NetworkType]map[Network]Config{
 						VaultExitBundlesV1:       "0xaf85aF286637A033BE7d59ED8cC566afa3309B02",
 						BlueBundlesV1:            "0x38B0C12AB81976e9417D4ebfe2A34DB6DF22e6AD",
 						MidnightBundlesV2:        "0x78edB268D228529715744211E11A5d50fd2BDbA4",
-						VaultV2:                  "0xbeef088055857739C12CD3765F20b7679Def0f51", // Steakhouse Prime USDC
+						VaultV2:                  "0xbeef088055857739C12CD3765F20b7679Def0f51",                         // Steakhouse Prime USDC
+						BlueMarket:               "0x94b823e6bd8ea533b4e33fbc307faea0b307301bc48763acc4d4aa4def7636cd", // WETH/USDC 86%
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1267,6 +1274,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1403,6 +1411,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1556,6 +1565,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1692,6 +1702,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1828,6 +1839,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
@@ -1964,6 +1976,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2105,6 +2118,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
@@ -2229,6 +2243,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2353,6 +2368,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2504,6 +2520,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2628,6 +2645,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2752,6 +2770,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2893,6 +2912,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3017,6 +3037,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3141,6 +3162,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3280,6 +3302,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3404,6 +3427,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3528,6 +3552,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
@@ -3652,6 +3677,7 @@ var configs = map[NetworkType]map[Network]Config{
 						BlueBundlesV1:            "", // Not supported
 						MidnightBundlesV2:        "", // Not supported
 						VaultV2:                  "", // Not supported
+						BlueMarket:               "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported

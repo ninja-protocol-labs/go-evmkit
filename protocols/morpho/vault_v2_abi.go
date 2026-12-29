@@ -841,7 +841,7 @@ func DecodeIsVaultV2(data []byte) (bool, error) {
 	return out, nil
 }
 
-// DecodeError maps a Vault V2 custom error to its sentinel, else ErrUnknown with the reason or raw data.
+// DecodeError maps a Vault V2 custom error or a Morpho Blue require reason to its sentinel, else ErrUnknown with the reason or raw data.
 func DecodeError(data []byte) error {
 	if len(data) >= 4 {
 		if err, ok := revertErrors[abi.Selector(data[:4])]; ok {
@@ -851,6 +851,9 @@ func DecodeError(data []byte) error {
 	reason, err := abi.DecodeRevert(data)
 	if err != nil {
 		return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertData(data))
+	}
+	if sentinel, ok := blueRevertReasons[reason]; ok {
+		return sentinel
 	}
 	return fmt.Errorf("%w: %s", ErrUnknown, abi.TruncateRevertReason(reason))
 }
