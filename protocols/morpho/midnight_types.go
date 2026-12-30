@@ -366,7 +366,7 @@ func (p *MidnightPosition) UpdateView(lossFactor, maturity *big.Int, timestamp u
 			return nil, fmt.Errorf("morpho: midnightUpdateView: %w: loss factor %s is below the position's %s", ErrMathReverts, lossFactor, p.LastLossFactor)
 		}
 		decrease, ok := ops.MulDivUint256(p.PendingFee, slashed, p.Credit, ops.RoundUp)
-		if !ok {
+		if !ok || new(big.Int).Add(new(big.Int).Mul(p.PendingFee, slashed), new(big.Int).Sub(p.Credit, big.NewInt(1))).BitLen() > 256 {
 			return nil, fmt.Errorf("morpho: midnightUpdateView: %w", ErrMathReverts)
 		}
 		postSlashPendingFee.Sub(p.PendingFee, decrease)
@@ -451,7 +451,7 @@ func (u *MidnightUpdatedPosition) PendingFeeDecrease(units *big.Int) (*big.Int, 
 		return new(big.Int), nil
 	}
 	v, ok := ops.MulDivUint256(u.PendingFee, units, u.Credit, ops.RoundUp)
-	if !ok {
+	if !ok || new(big.Int).Add(new(big.Int).Mul(u.PendingFee, units), new(big.Int).Sub(u.Credit, big.NewInt(1))).BitLen() > 256 {
 		return nil, fmt.Errorf("morpho: midnightPendingFeeDecrease: %w", ErrMathReverts)
 	}
 	if v.Cmp(u.PendingFee) > 0 {

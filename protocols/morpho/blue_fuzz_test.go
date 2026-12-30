@@ -31,8 +31,16 @@ func FuzzBlueSharesRoundInFavorOfTheProtocol(f *testing.F) {
 		totalShares := new(big.Int).SetBytes(sharesRaw)
 
 		down, err := ToSharesDown(x, totalAssets, totalShares)
+		if new(big.Int).Mul(x, new(big.Int).Add(totalShares, virtualShares)).BitLen() > 256 {
+			require.ErrorIs(t, err, ErrMathReverts)
+			return
+		}
 		require.NoError(t, err)
 		up, err := ToSharesUp(x, totalAssets, totalShares)
+		if new(big.Int).Add(new(big.Int).Mul(x, new(big.Int).Add(totalShares, virtualShares)), totalAssets).BitLen() > 256 {
+			require.ErrorIs(t, err, ErrMathReverts)
+			return
+		}
 		require.NoError(t, err)
 		require.LessOrEqual(t, new(big.Int).Sub(up, down).Int64(), int64(1))
 		require.GreaterOrEqual(t, up.Cmp(down), 0)
@@ -41,6 +49,10 @@ func FuzzBlueSharesRoundInFavorOfTheProtocol(f *testing.F) {
 		require.NoError(t, err)
 		require.LessOrEqual(t, back.Cmp(x), 0)
 		owed, err := ToAssetsUp(up, totalAssets, totalShares)
+		if new(big.Int).Add(new(big.Int).Mul(up, new(big.Int).Add(totalAssets, virtualAssets)), new(big.Int).Add(totalShares, big.NewInt(999_999))).BitLen() > 256 {
+			require.ErrorIs(t, err, ErrMathReverts)
+			return
+		}
 		require.NoError(t, err)
 		require.GreaterOrEqual(t, owed.Cmp(x), 0)
 	})

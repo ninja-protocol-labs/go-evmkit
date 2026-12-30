@@ -39,8 +39,10 @@ func ToSharesUp(assets, totalAssets, totalShares *big.Int) (*big.Int, error) {
 	if !ops.IsUint(assets, 256) || !ops.IsUint(totalAssets, 256) || !ops.IsUint(totalShares, 256) {
 		return nil, fmt.Errorf("morpho: toSharesUp: %w: %v, %v or %v is nil or not a uint256", bind.ErrInvalidRequest, assets, totalAssets, totalShares)
 	}
-	v, ok := ops.MulDivUint256(assets, new(big.Int).Add(totalShares, virtualShares), new(big.Int).Add(totalAssets, virtualAssets), ops.RoundUp)
-	if !ok {
+	shares := new(big.Int).Add(totalShares, virtualShares)
+	d := new(big.Int).Add(totalAssets, virtualAssets)
+	v, ok := ops.MulDivUint256(assets, shares, d, ops.RoundUp)
+	if !ok || new(big.Int).Add(new(big.Int).Mul(assets, shares), totalAssets).BitLen() > 256 {
 		return nil, fmt.Errorf("morpho: toSharesUp: %w", ErrMathReverts)
 	}
 	return v, nil
@@ -63,8 +65,10 @@ func ToAssetsUp(shares, totalAssets, totalShares *big.Int) (*big.Int, error) {
 	if !ops.IsUint(shares, 256) || !ops.IsUint(totalAssets, 256) || !ops.IsUint(totalShares, 256) {
 		return nil, fmt.Errorf("morpho: toAssetsUp: %w: %v, %v or %v is nil or not a uint256", bind.ErrInvalidRequest, shares, totalAssets, totalShares)
 	}
-	v, ok := ops.MulDivUint256(shares, new(big.Int).Add(totalAssets, virtualAssets), new(big.Int).Add(totalShares, virtualShares), ops.RoundUp)
-	if !ok {
+	assets := new(big.Int).Add(totalAssets, virtualAssets)
+	d := new(big.Int).Add(totalShares, virtualShares)
+	v, ok := ops.MulDivUint256(shares, assets, d, ops.RoundUp)
+	if !ok || new(big.Int).Sub(new(big.Int).Add(new(big.Int).Mul(shares, assets), d), big.NewInt(1)).BitLen() > 256 {
 		return nil, fmt.Errorf("morpho: toAssetsUp: %w", ErrMathReverts)
 	}
 	return v, nil

@@ -92,7 +92,7 @@ func DepositSharePriceE27(assets, shares *big.Int) (*big.Int, error) {
 		return nil, fmt.Errorf("morpho: depositSharePriceE27: %w: assets %v or shares %v is nil, not a uint256 or zero shares", bind.ErrInvalidRequest, assets, shares)
 	}
 	v, ok := ops.MulDivUint256(assets, sharePriceScale, shares, ops.RoundUp)
-	if !ok {
+	if !ok || new(big.Int).Add(new(big.Int).Mul(assets, sharePriceScale), new(big.Int).Sub(shares, big.NewInt(1))).BitLen() > 256 {
 		return nil, fmt.Errorf("morpho: depositSharePriceE27: %w", ErrMathReverts)
 	}
 	return v, nil

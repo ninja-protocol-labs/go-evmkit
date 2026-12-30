@@ -151,6 +151,10 @@ func (r *SubmitRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
 	if r.Referral == nil {
 		return fmt.Errorf("%w: referral is nil", bind.ErrInvalidRequest)
 	}

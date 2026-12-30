@@ -323,7 +323,8 @@ func FuzzBlueBundlesWithdrawRoundTrip(f *testing.F) {
 		authorization := NewSignedAuthorization(nonce, deadline, sig)
 
 		err = NewBlueBundlesWithdrawRequest(contract, params, assets, shares, authorization, reallocations, nil, deadline).Validate()
-		if !ops.IsUint(assets, 256) || !ops.IsUint(shares, 256) || (assets.Sign() == 0) == (shares.Sign() == 0) || !ops.IsUint(nonce, 256) || !ops.IsUint(move, 128) || otherLoan {
+		penaltyAssets := new(big.Int).Div(new(big.Int).Add(new(big.Int).Mul(move, new(big.Int).SetUint64(penalty)), new(big.Int).Sub(wad, big.NewInt(1))), wad)
+		if !ops.IsUint(assets, 256) || !ops.IsUint(shares, 256) || (assets.Sign() == 0) == (shares.Sign() == 0) || !ops.IsUint(nonce, 256) || !ops.IsUint(move, 128) || penalty > 1_000_000_000_000_000_000 || otherLoan || (assets.Sign() > 0 && penaltyAssets.Cmp(assets) > 0) {
 			require.ErrorIs(t, err, bind.ErrInvalidRequest)
 			return
 		}
@@ -490,8 +491,12 @@ func FuzzBundlesMathMatchesReference(f *testing.F) {
 			require.ErrorIs(t, exitErr, bind.ErrInvalidRequest)
 			return
 		}
-		require.NoError(t, err)
 		require.NoError(t, exitErr)
+		if new(big.Int).Sub(new(big.Int).Add(scaled, shares), big.NewInt(1)).BitLen() > 256 {
+			require.ErrorIs(t, err, ErrMathReverts)
+			return
+		}
+		require.NoError(t, err)
 		floor, rem := new(big.Int).QuoRem(scaled, shares, new(big.Int))
 		require.Zero(t, exit.Cmp(floor))
 		if rem.Sign() > 0 {
