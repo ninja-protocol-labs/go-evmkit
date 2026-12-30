@@ -238,6 +238,10 @@ func (a *PublicAllocation) Validate() error {
 		return fmt.Errorf("%w: allocation assets %v is nil or not a uint128", bind.ErrInvalidRequest, a.Assets)
 	}
 
+	if a.Penalty > 1_000_000_000_000_000_000 {
+		return fmt.Errorf("%w: allocation penalty %d exceeds 1e18", bind.ErrInvalidRequest, a.Penalty)
+	}
+
 	if a.FromIdle {
 		return nil
 	}
@@ -672,6 +676,16 @@ func (r *BlueBundlesWithdrawRequest) Validate() error {
 		}
 	}
 
+	if len(r.Reallocations) > 0 && r.Assets.Sign() > 0 {
+		penalty, err := PenaltyAssets(r.Reallocations)
+		if err != nil {
+			return err
+		}
+		if penalty.Cmp(r.Assets) > 0 {
+			return fmt.Errorf("%w: reallocation penalty %s exceeds the withdrawn assets %s", bind.ErrInvalidRequest, penalty, r.Assets)
+		}
+	}
+
 	return nil
 }
 
@@ -758,6 +772,16 @@ func (r *BlueBundlesBorrowRequest) Validate() error {
 		}
 	}
 
+	if len(r.Reallocations) > 0 && r.BorrowAssets.Sign() > 0 {
+		penalty, err := PenaltyAssets(r.Reallocations)
+		if err != nil {
+			return err
+		}
+		if penalty.Cmp(r.BorrowAssets) > 0 {
+			return fmt.Errorf("%w: reallocation penalty %s exceeds the borrowed assets %s", bind.ErrInvalidRequest, penalty, r.BorrowAssets)
+		}
+	}
+
 	return nil
 }
 
@@ -825,8 +849,12 @@ func (r *BlueBundlesRepayRequest) Validate() error {
 		return fmt.Errorf("%w: repay and collateral are all zero", bind.ErrInvalidRequest)
 	}
 
-	if r.RepayAssets.Cmp(r.MaxRepayAssets) > 0 {
-		return fmt.Errorf("%w: repay assets %s exceed max repay assets %s", bind.ErrInvalidRequest, r.RepayAssets, r.MaxRepayAssets)
+	feeAssets, err := r.Fee.OnTop(r.RepayAssets)
+	if err != nil {
+		return err
+	}
+	if need := new(big.Int).Add(r.RepayAssets, feeAssets); need.Cmp(r.MaxRepayAssets) > 0 {
+		return fmt.Errorf("%w: repay assets %s plus fee %s exceed max repay assets %s", bind.ErrInvalidRequest, r.RepayAssets, feeAssets, r.MaxRepayAssets)
 	}
 
 	if !ops.IsUint(r.MaxLtv, 256) {

@@ -47,7 +47,7 @@ func FuzzPublicAllocationRoundTrip(f *testing.F) {
 		}
 
 		err := NewPublicAllocationRequest(contract, allocation).Validate()
-		if adapter.IsZero() || !ops.IsUint(assets, 128) || (otherLoan && !fromIdle) {
+		if adapter.IsZero() || !ops.IsUint(assets, 128) || penalty > 1_000_000_000_000_000_000 || (otherLoan && !fromIdle) {
 			require.ErrorIs(t, err, bind.ErrInvalidRequest)
 			return
 		}

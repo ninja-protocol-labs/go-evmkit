@@ -54,6 +54,10 @@ func (r *WrapRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
 	if r.Amount == nil {
 		return fmt.Errorf("%w: amount is nil", bind.ErrInvalidRequest)
 	}
@@ -85,6 +89,10 @@ func (r *UnwrapRequest) Validate() error {
 
 	if r.Contract == nil {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
 	}
 
 	if r.Amount == nil {

@@ -42,6 +42,7 @@ func TestWrapRequestValidate(t *testing.T) {
 	}{
 		{nil, "invalid request: request is nil"},
 		{&WrapRequest{}, "invalid request: contract is nil"},
+		{NewWrapRequest(types.ZeroAddress(), big.NewInt(4)), "invalid request: contract is the zero address"},
 		{NewWrapRequest(wsteth, nil), "invalid request: amount is nil"},
 		{NewWrapRequest(wsteth, big.NewInt(-1)), "invalid request: amount is out of uint256 range"},
 		{NewWrapRequest(wsteth, new(big.Int).Lsh(big.NewInt(1), 256)), "invalid request: amount is out of uint256 range"},
@@ -67,6 +68,7 @@ func TestUnwrapRequestValidate(t *testing.T) {
 	}{
 		{nil, "invalid request: request is nil"},
 		{&UnwrapRequest{}, "invalid request: contract is nil"},
+		{NewUnwrapRequest(types.ZeroAddress(), big.NewInt(4)), "invalid request: contract is the zero address"},
 		{NewUnwrapRequest(wsteth, nil), "invalid request: amount is nil"},
 		{NewUnwrapRequest(wsteth, big.NewInt(-1)), "invalid request: amount is out of uint256 range"},
 		{NewUnwrapRequest(wsteth, new(big.Int).Lsh(big.NewInt(1), 256)), "invalid request: amount is out of uint256 range"},

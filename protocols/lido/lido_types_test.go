@@ -115,6 +115,7 @@ func TestSubmitRequestValidate(t *testing.T) {
 	}{
 		{nil, "invalid request: request is nil"},
 		{&SubmitRequest{}, "invalid request: contract is nil"},
+		{NewSubmitRequest(zero, zero, big.NewInt(40)), "invalid request: contract is the zero address"},
 		{NewSubmitRequest(steth, nil, big.NewInt(1)), "invalid request: referral is nil"},
 		{NewSubmitRequest(steth, zero, nil), "invalid request: amount is nil"},
 		{NewSubmitRequest(steth, zero, big.NewInt(-1)), "invalid request: amount is out of uint256 range"},

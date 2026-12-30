@@ -43,6 +43,19 @@ func TestBlueSharesMath(t *testing.T) {
 	none, err := ToAssetsDown(big.NewInt(1000), new(big.Int), new(big.Int))
 	require.NoError(t, err)
 	require.Zero(t, none.Sign())
+
+	q := ops.Pow2(128)
+	qMinusOne := new(big.Int).Sub(q, big.NewInt(1))
+	down, err := ToSharesDown(qMinusOne, qMinusOne, new(big.Int).Sub(new(big.Int).Add(q, big.NewInt(1)), virtualShares))
+	require.NoError(t, err)
+	require.Equal(t, qMinusOne.String(), down.String())
+	_, err = ToSharesUp(qMinusOne, qMinusOne, new(big.Int).Sub(new(big.Int).Add(q, big.NewInt(1)), virtualShares))
+	require.ErrorIs(t, err, ErrMathReverts)
+	_, err = ToAssetsUp(qMinusOne, q, new(big.Int).Sub(q, virtualShares))
+	require.ErrorIs(t, err, ErrMathReverts)
+	exact, err := ToAssetsUp(big.NewInt(3), big.NewInt(1), big.NewInt(0))
+	require.NoError(t, err)
+	require.Equal(t, "1", exact.String())
 }
 
 func TestBlueMarketAccrue(t *testing.T) {

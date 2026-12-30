@@ -567,6 +567,10 @@ func (r *BlueSupplyRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
 	if err := r.Params.Validate(); err != nil {
 		return err
 	}
@@ -614,6 +618,10 @@ func (r *BlueWithdrawRequest) Validate() error {
 
 	if r.Contract == nil {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
 	}
 
 	if err := r.Params.Validate(); err != nil {
@@ -665,6 +673,10 @@ func (r *BlueSupplyCollateralRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
 	if err := r.Params.Validate(); err != nil {
 		return err
 	}
@@ -706,6 +718,10 @@ func (r *BlueWithdrawCollateralRequest) Validate() error {
 
 	if r.Contract == nil {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
 	}
 
 	if err := r.Params.Validate(); err != nil {
@@ -751,6 +767,10 @@ func (r *BlueSetAuthorizationRequest) Validate() error {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
 	}
 
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
+	}
+
 	if r.Authorized == nil {
 		return fmt.Errorf("%w: authorized is nil", bind.ErrInvalidRequest)
 	}
@@ -780,6 +800,10 @@ func (r *BlueSetAuthorizationWithSigRequest) Validate() error {
 
 	if r.Contract == nil {
 		return fmt.Errorf("%w: contract is nil", bind.ErrInvalidRequest)
+	}
+
+	if r.Contract.IsZero() {
+		return fmt.Errorf("%w: contract is the zero address", bind.ErrInvalidRequest)
 	}
 
 	if err := r.Authorization.Validate(); err != nil {
