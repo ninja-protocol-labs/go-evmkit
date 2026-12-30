@@ -119,7 +119,7 @@ func (m *Market) Accrue(borrowRate *big.Int, timestamp uint64) (*Market, error) 
 	}
 
 	out := NewMarket(new(big.Int).Set(m.TotalSupplyAssets), new(big.Int).Set(m.TotalSupplyShares), new(big.Int).Set(m.TotalBorrowAssets), new(big.Int).Set(m.TotalBorrowShares), now, new(big.Int).Set(m.Fee))
-	elapsed := new(big.Int).Sub(now, m.LastUpdate)
+	elapsed := ops.BigSub(now, m.LastUpdate)
 	if elapsed.Sign() == 0 || m.TotalBorrowAssets.Sign() == 0 || borrowRate.Sign() == 0 {
 		return out, nil
 	}
@@ -143,7 +143,7 @@ func (m *Market) Accrue(borrowRate *big.Int, timestamp uint64) (*Market, error) 
 		if !ok {
 			return nil, fmt.Errorf("morpho: accrue: %w", ErrMathReverts)
 		}
-		feeShares, err := ToSharesDown(feeAmount, new(big.Int).Sub(out.TotalSupplyAssets, feeAmount), out.TotalSupplyShares)
+		feeShares, err := ToSharesDown(feeAmount, ops.BigSub(out.TotalSupplyAssets, feeAmount), out.TotalSupplyShares)
 		if err != nil {
 			return nil, fmt.Errorf("morpho: accrue: %w", err)
 		}

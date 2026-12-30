@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -146,6 +147,14 @@ func (r *WstETHReader) CallWrap(ctx context.Context, opts *bind.CallOptions, req
 		return nil, fmt.Errorf("lido: wrap: %w", err)
 	}
 
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("lido: wrap: %w: opts.From is unset, and wstETH would pull the stETH from the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("lido: wrap: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
 	calldata, err := EncodeWrap(req.Amount)
 	if err != nil {
 		return nil, fmt.Errorf("lido: wrap: %w", err)
@@ -168,6 +177,14 @@ func (r *WstETHReader) CallWrap(ctx context.Context, opts *bind.CallOptions, req
 func (r *WstETHReader) CallUnwrap(ctx context.Context, opts *bind.CallOptions, req *UnwrapRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("lido: unwrap: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("lido: unwrap: %w: opts.From is unset, and wstETH would burn the zero address's wstETH", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("lido: unwrap: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := EncodeUnwrap(req.Amount)

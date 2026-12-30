@@ -21,11 +21,11 @@ func MidnightMaxLif(lltv, liquidationCursor *big.Int) (*big.Int, error) {
 	if lltv.Cmp(wad) > 0 {
 		return nil, fmt.Errorf("morpho: midnightMaxLif: %w: lltv %s is above 1", ErrMathReverts, lltv)
 	}
-	inner, ok := ops.MulDivUint256(liquidationCursor, new(big.Int).Sub(wad, lltv), wad, ops.RoundDown)
+	inner, ok := ops.MulDivUint256(liquidationCursor, ops.BigSub(wad, lltv), wad, ops.RoundDown)
 	if !ok {
 		return nil, fmt.Errorf("morpho: midnightMaxLif: %w", ErrMathReverts)
 	}
-	denominator := new(big.Int).Sub(wad, inner)
+	denominator := ops.BigSub(wad, inner)
 	if denominator.Sign() <= 0 {
 		return nil, fmt.Errorf("morpho: midnightMaxLif: %w: cursor * (1 - lltv) = %s is not below 1", ErrMathReverts, inner)
 	}

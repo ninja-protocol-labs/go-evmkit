@@ -18,8 +18,8 @@ var (
 	virtualShares    = ops.Pow10(6)
 	virtualAssets    = big.NewInt(1)
 	maxUint128       = ops.MaxUint(128)
-	wadTimesTwo      = new(big.Int).Mul(wad, big.NewInt(2))
-	wadTimesThree    = new(big.Int).Mul(wad, big.NewInt(3))
+	wadTimesTwo      = ops.BigMul(wad, big.NewInt(2))
+	wadTimesThree    = ops.BigMul(wad, big.NewInt(3))
 )
 
 // ToSharesDown returns SharesMathLib.toSharesDown: assets*(totalShares+1e6)/(totalAssets+1) rounded down.
@@ -27,7 +27,7 @@ func ToSharesDown(assets, totalAssets, totalShares *big.Int) (*big.Int, error) {
 	if !ops.IsUint(assets, 256) || !ops.IsUint(totalAssets, 256) || !ops.IsUint(totalShares, 256) {
 		return nil, fmt.Errorf("morpho: toSharesDown: %w: %v, %v or %v is nil or not a uint256", bind.ErrInvalidRequest, assets, totalAssets, totalShares)
 	}
-	v, ok := ops.MulDivUint256(assets, new(big.Int).Add(totalShares, virtualShares), new(big.Int).Add(totalAssets, virtualAssets), ops.RoundDown)
+	v, ok := ops.MulDivUint256(assets, ops.BigAdd(totalShares, virtualShares), ops.BigAdd(totalAssets, virtualAssets), ops.RoundDown)
 	if !ok {
 		return nil, fmt.Errorf("morpho: toSharesDown: %w", ErrMathReverts)
 	}
@@ -39,10 +39,10 @@ func ToSharesUp(assets, totalAssets, totalShares *big.Int) (*big.Int, error) {
 	if !ops.IsUint(assets, 256) || !ops.IsUint(totalAssets, 256) || !ops.IsUint(totalShares, 256) {
 		return nil, fmt.Errorf("morpho: toSharesUp: %w: %v, %v or %v is nil or not a uint256", bind.ErrInvalidRequest, assets, totalAssets, totalShares)
 	}
-	shares := new(big.Int).Add(totalShares, virtualShares)
-	d := new(big.Int).Add(totalAssets, virtualAssets)
+	shares := ops.BigAdd(totalShares, virtualShares)
+	d := ops.BigAdd(totalAssets, virtualAssets)
 	v, ok := ops.MulDivUint256(assets, shares, d, ops.RoundUp)
-	if !ok || new(big.Int).Add(new(big.Int).Mul(assets, shares), totalAssets).BitLen() > 256 {
+	if !ok || ops.BigAdd(ops.BigMul(assets, shares), totalAssets).BitLen() > 256 {
 		return nil, fmt.Errorf("morpho: toSharesUp: %w", ErrMathReverts)
 	}
 	return v, nil
@@ -53,7 +53,7 @@ func ToAssetsDown(shares, totalAssets, totalShares *big.Int) (*big.Int, error) {
 	if !ops.IsUint(shares, 256) || !ops.IsUint(totalAssets, 256) || !ops.IsUint(totalShares, 256) {
 		return nil, fmt.Errorf("morpho: toAssetsDown: %w: %v, %v or %v is nil or not a uint256", bind.ErrInvalidRequest, shares, totalAssets, totalShares)
 	}
-	v, ok := ops.MulDivUint256(shares, new(big.Int).Add(totalAssets, virtualAssets), new(big.Int).Add(totalShares, virtualShares), ops.RoundDown)
+	v, ok := ops.MulDivUint256(shares, ops.BigAdd(totalAssets, virtualAssets), ops.BigAdd(totalShares, virtualShares), ops.RoundDown)
 	if !ok {
 		return nil, fmt.Errorf("morpho: toAssetsDown: %w", ErrMathReverts)
 	}
@@ -65,10 +65,10 @@ func ToAssetsUp(shares, totalAssets, totalShares *big.Int) (*big.Int, error) {
 	if !ops.IsUint(shares, 256) || !ops.IsUint(totalAssets, 256) || !ops.IsUint(totalShares, 256) {
 		return nil, fmt.Errorf("morpho: toAssetsUp: %w: %v, %v or %v is nil or not a uint256", bind.ErrInvalidRequest, shares, totalAssets, totalShares)
 	}
-	assets := new(big.Int).Add(totalAssets, virtualAssets)
-	d := new(big.Int).Add(totalShares, virtualShares)
+	assets := ops.BigAdd(totalAssets, virtualAssets)
+	d := ops.BigAdd(totalShares, virtualShares)
 	v, ok := ops.MulDivUint256(shares, assets, d, ops.RoundUp)
-	if !ok || new(big.Int).Sub(new(big.Int).Add(new(big.Int).Mul(shares, assets), d), big.NewInt(1)).BitLen() > 256 {
+	if !ok || ops.BigSub(ops.BigAdd(ops.BigMul(shares, assets), d), big.NewInt(1)).BitLen() > 256 {
 		return nil, fmt.Errorf("morpho: toAssetsUp: %w", ErrMathReverts)
 	}
 	return v, nil
@@ -79,7 +79,7 @@ func WTaylorCompounded(x *big.Int, n uint64) (*big.Int, error) {
 	if !ops.IsUint(x, 256) {
 		return nil, fmt.Errorf("morpho: wTaylorCompounded: %w: rate %v is nil or not a uint256", bind.ErrInvalidRequest, x)
 	}
-	first := new(big.Int).Mul(x, ops.BigFromUint(n))
+	first := ops.BigMul(x, ops.BigFromUint(n))
 	if first.BitLen() > 256 {
 		return nil, fmt.Errorf("morpho: wTaylorCompounded: %w: %s * %d", ErrMathReverts, x, n)
 	}
@@ -91,7 +91,7 @@ func WTaylorCompounded(x *big.Int, n uint64) (*big.Int, error) {
 	if !ok {
 		return nil, fmt.Errorf("morpho: wTaylorCompounded: %w", ErrMathReverts)
 	}
-	sum := new(big.Int).Add(first, second)
+	sum := ops.BigAdd(first, second)
 	sum.Add(sum, third)
 	if sum.BitLen() > 256 {
 		return nil, fmt.Errorf("morpho: wTaylorCompounded: %w: sum overflows", ErrMathReverts)
@@ -126,15 +126,19 @@ func LiquidationPrice(collateral, borrowed, lltv *big.Int) (*big.Int, error) {
 	if collateral.Sign() == 0 || lltv.Sign() == 0 {
 		return nil, fmt.Errorf("morpho: liquidationPrice: %w: debt %s without collateral or lltv", bind.ErrInvalidRequest, borrowed)
 	}
-	value := new(big.Int).Mul(borrowed, wad)
-	value.Add(value, new(big.Int).Sub(lltv, big.NewInt(1)))
+	value := ops.BigMul(borrowed, wad)
+	value.Add(value, ops.BigSub(lltv, big.NewInt(1)))
 	value.Quo(value, lltv)
 	price := value.Mul(value, oraclePriceScale)
-	price.Add(price, new(big.Int).Sub(collateral, big.NewInt(1)))
-	return price.Quo(price, collateral), nil
+	price.Add(price, ops.BigSub(collateral, big.NewInt(1)))
+	price.Quo(price, collateral)
+	if !ops.IsUint(price, 256) {
+		return nil, fmt.Errorf("morpho: liquidationPrice: %w: price %s is not a uint256", ErrMathReverts, price)
+	}
+	return price, nil
 }
 
 // ReferralFeePctFromBps returns the referralFeePct for bps basis points, bps×1e14.
 func ReferralFeePctFromBps(bps uint64) *big.Int {
-	return new(big.Int).Mul(new(big.Int).SetUint64(bps), ops.Pow10(14))
+	return ops.BigMul(new(big.Int).SetUint64(bps), ops.Pow10(14))
 }

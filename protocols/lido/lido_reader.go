@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 	"github.com/ninja-protocol-labs/go-evmkit/standards/eip712"
@@ -318,7 +319,11 @@ func (r *LidoReader) CallSubmit(ctx context.Context, opts *bind.CallOptions, req
 		return nil, fmt.Errorf("lido: submit: %w", err)
 	}
 
-	if opts != nil && opts.Value != nil {
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("lido: submit: %w: opts.From is unset, and stETH would mint to the zero address", bind.ErrInvalidRequest)
+	}
+
+	if opts.Value != nil {
 		return nil, fmt.Errorf("lido: submit: %w: value must be nil, the request amount is sent", bind.ErrInvalidOptions)
 	}
 
@@ -346,6 +351,14 @@ func (r *LidoReader) CallTransferShares(ctx context.Context, opts *bind.CallOpti
 		return nil, fmt.Errorf("lido: transferShares: %w", err)
 	}
 
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("lido: transferShares: %w: opts.From is unset, and stETH would move the zero address's shares", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("lido: transferShares: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
 	calldata, err := EncodeTransferShares(req.Recipient, req.SharesAmount)
 	if err != nil {
 		return nil, fmt.Errorf("lido: transferShares: %w", err)
@@ -368,6 +381,14 @@ func (r *LidoReader) CallTransferShares(ctx context.Context, opts *bind.CallOpti
 func (r *LidoReader) CallTransferSharesFrom(ctx context.Context, opts *bind.CallOptions, req *TransferSharesFromRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("lido: transferSharesFrom: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("lido: transferSharesFrom: %w: opts.From is unset, and stETH would spend the zero address's allowance", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("lido: transferSharesFrom: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := EncodeTransferSharesFrom(req.Sender, req.Recipient, req.SharesAmount)

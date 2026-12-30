@@ -184,6 +184,60 @@ func (f *ReferralFee) Value() (*big.Int, *types.Address) {
 	return f.Pct, f.Recipient
 }
 
+// Deduct returns the fee a bundle deducts from assets, floor(assets*Pct/1e18): deposits, supplies, withdrawals and borrows net of penalties.
+func (f *ReferralFee) Deduct(assets *big.Int) (*big.Int, error) {
+	if err := f.Validate(); err != nil {
+		return nil, fmt.Errorf("morpho: referralFeeDeduct: %w", err)
+	}
+	if !ops.IsUint(assets, 256) {
+		return nil, fmt.Errorf("morpho: referralFeeDeduct: %w: assets %v is nil or not a uint256", bind.ErrInvalidRequest, assets)
+	}
+	if f == nil {
+		return new(big.Int), nil
+	}
+	v, ok := ops.MulDivUint256(assets, f.Pct, wad, ops.RoundDown)
+	if !ok {
+		return nil, fmt.Errorf("morpho: referralFeeDeduct: %w", ErrMathReverts)
+	}
+	return v, nil
+}
+
+// OnTop returns the fee a bundle charges on top of repaid assets, floor(assets*Pct/(1e18-Pct)): repays and borrow migrations.
+func (f *ReferralFee) OnTop(assets *big.Int) (*big.Int, error) {
+	if err := f.Validate(); err != nil {
+		return nil, fmt.Errorf("morpho: referralFeeOnTop: %w", err)
+	}
+	if !ops.IsUint(assets, 256) {
+		return nil, fmt.Errorf("morpho: referralFeeOnTop: %w: assets %v is nil or not a uint256", bind.ErrInvalidRequest, assets)
+	}
+	if f == nil {
+		return new(big.Int), nil
+	}
+	v, ok := ops.MulDivUint256(assets, f.Pct, ops.BigSub(wad, f.Pct), ops.RoundDown)
+	if !ok {
+		return nil, fmt.Errorf("morpho: referralFeeOnTop: %w", ErrMathReverts)
+	}
+	return v, nil
+}
+
+// Gross returns floor(net*1e18/(1e18-Pct)), the amount to pass so that net is left after Deduct; add the reallocation penalties for a borrow or withdrawal.
+func (f *ReferralFee) Gross(net *big.Int) (*big.Int, error) {
+	if err := f.Validate(); err != nil {
+		return nil, fmt.Errorf("morpho: referralFeeGross: %w", err)
+	}
+	if !ops.IsUint(net, 256) {
+		return nil, fmt.Errorf("morpho: referralFeeGross: %w: net %v is nil or not a uint256", bind.ErrInvalidRequest, net)
+	}
+	if f == nil {
+		return new(big.Int).Set(net), nil
+	}
+	v, ok := ops.MulDivUint256(net, wad, ops.BigSub(wad, f.Pct), ops.RoundDown)
+	if !ok {
+		return nil, fmt.Errorf("morpho: referralFeeGross: %w", ErrMathReverts)
+	}
+	return v, nil
+}
+
 // PublicAllocation is IBlueBundlesV1.PublicAllocations: Assets (uint128) moved into Params through Adapter of Vault, from SourceParams through SourceAdapter, or from idle when FromIdle.
 type PublicAllocation struct {
 	Vault         *types.Address
@@ -853,7 +907,7 @@ func (r *BlueBundlesRepayRequest) Validate() error {
 	if err != nil {
 		return err
 	}
-	if need := new(big.Int).Add(r.RepayAssets, feeAssets); need.Cmp(r.MaxRepayAssets) > 0 {
+	if need := ops.BigAdd(r.RepayAssets, feeAssets); need.Cmp(r.MaxRepayAssets) > 0 {
 		return fmt.Errorf("%w: repay assets %s plus fee %s exceed max repay assets %s", bind.ErrInvalidRequest, r.RepayAssets, feeAssets, r.MaxRepayAssets)
 	}
 

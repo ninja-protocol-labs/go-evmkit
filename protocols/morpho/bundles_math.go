@@ -13,60 +13,6 @@ import (
 
 var sharePriceScale = ops.Pow10(27)
 
-// Deduct returns the fee a bundle deducts from assets, floor(assets*Pct/1e18): deposits, supplies, withdrawals and borrows net of penalties.
-func (f *ReferralFee) Deduct(assets *big.Int) (*big.Int, error) {
-	if err := f.Validate(); err != nil {
-		return nil, fmt.Errorf("morpho: referralFeeDeduct: %w", err)
-	}
-	if !ops.IsUint(assets, 256) {
-		return nil, fmt.Errorf("morpho: referralFeeDeduct: %w: assets %v is nil or not a uint256", bind.ErrInvalidRequest, assets)
-	}
-	if f == nil {
-		return new(big.Int), nil
-	}
-	v, ok := ops.MulDivUint256(assets, f.Pct, wad, ops.RoundDown)
-	if !ok {
-		return nil, fmt.Errorf("morpho: referralFeeDeduct: %w", ErrMathReverts)
-	}
-	return v, nil
-}
-
-// OnTop returns the fee a bundle charges on top of repaid assets, floor(assets*Pct/(1e18-Pct)): repays and borrow migrations.
-func (f *ReferralFee) OnTop(assets *big.Int) (*big.Int, error) {
-	if err := f.Validate(); err != nil {
-		return nil, fmt.Errorf("morpho: referralFeeOnTop: %w", err)
-	}
-	if !ops.IsUint(assets, 256) {
-		return nil, fmt.Errorf("morpho: referralFeeOnTop: %w: assets %v is nil or not a uint256", bind.ErrInvalidRequest, assets)
-	}
-	if f == nil {
-		return new(big.Int), nil
-	}
-	v, ok := ops.MulDivUint256(assets, f.Pct, new(big.Int).Sub(wad, f.Pct), ops.RoundDown)
-	if !ok {
-		return nil, fmt.Errorf("morpho: referralFeeOnTop: %w", ErrMathReverts)
-	}
-	return v, nil
-}
-
-// Gross returns floor(net*1e18/(1e18-Pct)), the amount to pass so that net is left after Deduct; add the reallocation penalties for a borrow or withdrawal.
-func (f *ReferralFee) Gross(net *big.Int) (*big.Int, error) {
-	if err := f.Validate(); err != nil {
-		return nil, fmt.Errorf("morpho: referralFeeGross: %w", err)
-	}
-	if !ops.IsUint(net, 256) {
-		return nil, fmt.Errorf("morpho: referralFeeGross: %w: net %v is nil or not a uint256", bind.ErrInvalidRequest, net)
-	}
-	if f == nil {
-		return new(big.Int).Set(net), nil
-	}
-	v, ok := ops.MulDivUint256(net, wad, new(big.Int).Sub(wad, f.Pct), ops.RoundDown)
-	if !ok {
-		return nil, fmt.Errorf("morpho: referralFeeGross: %w", ErrMathReverts)
-	}
-	return v, nil
-}
-
 // PenaltyAssets returns the sum of ceil(Assets*Penalty/1e18) over allocations, what a Blue bundle flash loans to pay the public allocator.
 func PenaltyAssets(allocations []PublicAllocation) (*big.Int, error) {
 	total := new(big.Int)
@@ -92,7 +38,7 @@ func DepositSharePriceE27(assets, shares *big.Int) (*big.Int, error) {
 		return nil, fmt.Errorf("morpho: depositSharePriceE27: %w: assets %v or shares %v is nil, not a uint256 or zero shares", bind.ErrInvalidRequest, assets, shares)
 	}
 	v, ok := ops.MulDivUint256(assets, sharePriceScale, shares, ops.RoundUp)
-	if !ok || new(big.Int).Add(new(big.Int).Mul(assets, sharePriceScale), new(big.Int).Sub(shares, big.NewInt(1))).BitLen() > 256 {
+	if !ok || ops.BigAdd(ops.BigMul(assets, sharePriceScale), ops.BigSub(shares, big.NewInt(1))).BitLen() > 256 {
 		return nil, fmt.Errorf("morpho: depositSharePriceE27: %w", ErrMathReverts)
 	}
 	return v, nil

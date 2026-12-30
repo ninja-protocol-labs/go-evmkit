@@ -380,7 +380,7 @@ func (r *response) envelope() error {
 	return nil
 }
 
-// check runs envelope and matches the id, allowing a null or missing id only on an error, as the spec permits when the request id was unreadable.
+// check runs envelope and matches the id, allowing on an error the null id the spec gives an unreadable request, or a missing one as some providers send.
 func (r *response) check(method, id string) error {
 	if err := r.envelope(); err != nil {
 		return fmt.Errorf("%w: %s: %w", ErrInvalidResponse, method, err)
