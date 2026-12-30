@@ -285,8 +285,8 @@ func (s *MidnightMarketState) SettlementFee(timeToMaturity *big.Int) (*big.Int, 
 		return nil, fmt.Errorf("morpho: midnightSettlementFee: %w", ErrMarketNotCreated)
 	}
 
-	if timeToMaturity.Cmp(new(big.Int).Mul(midnightDay, big.NewInt(360))) >= 0 {
-		return new(big.Int).Mul(big.NewInt(int64(s.SettlementFeeCbps[6])), midnightCbp), nil
+	if timeToMaturity.Cmp(ops.BigMul(midnightDay, big.NewInt(360))) >= 0 {
+		return ops.BigMul(big.NewInt(int64(s.SettlementFeeCbps[6])), midnightCbp), nil
 	}
 
 	var startDays, endDays int64
@@ -294,27 +294,27 @@ func (s *MidnightMarketState) SettlementFee(timeToMaturity *big.Int) (*big.Int, 
 	switch {
 	case timeToMaturity.Cmp(midnightDay) < 0:
 		startDays, endDays, lower, upper = 0, 1, s.SettlementFeeCbps[0], s.SettlementFeeCbps[1]
-	case timeToMaturity.Cmp(new(big.Int).Mul(midnightDay, big.NewInt(7))) < 0:
+	case timeToMaturity.Cmp(ops.BigMul(midnightDay, big.NewInt(7))) < 0:
 		startDays, endDays, lower, upper = 1, 7, s.SettlementFeeCbps[1], s.SettlementFeeCbps[2]
-	case timeToMaturity.Cmp(new(big.Int).Mul(midnightDay, big.NewInt(30))) < 0:
+	case timeToMaturity.Cmp(ops.BigMul(midnightDay, big.NewInt(30))) < 0:
 		startDays, endDays, lower, upper = 7, 30, s.SettlementFeeCbps[2], s.SettlementFeeCbps[3]
-	case timeToMaturity.Cmp(new(big.Int).Mul(midnightDay, big.NewInt(90))) < 0:
+	case timeToMaturity.Cmp(ops.BigMul(midnightDay, big.NewInt(90))) < 0:
 		startDays, endDays, lower, upper = 30, 90, s.SettlementFeeCbps[3], s.SettlementFeeCbps[4]
-	case timeToMaturity.Cmp(new(big.Int).Mul(midnightDay, big.NewInt(180))) < 0:
+	case timeToMaturity.Cmp(ops.BigMul(midnightDay, big.NewInt(180))) < 0:
 		startDays, endDays, lower, upper = 90, 180, s.SettlementFeeCbps[4], s.SettlementFeeCbps[5]
 	default:
 		startDays, endDays, lower, upper = 180, 360, s.SettlementFeeCbps[5], s.SettlementFeeCbps[6]
 	}
 
-	start := new(big.Int).Mul(midnightDay, big.NewInt(startDays))
-	end := new(big.Int).Mul(midnightDay, big.NewInt(endDays))
-	feeLower := new(big.Int).Mul(big.NewInt(int64(lower)), midnightCbp)
-	feeUpper := new(big.Int).Mul(big.NewInt(int64(upper)), midnightCbp)
-	sum := new(big.Int).Add(
-		new(big.Int).Mul(feeLower, new(big.Int).Sub(end, timeToMaturity)),
-		new(big.Int).Mul(feeUpper, new(big.Int).Sub(timeToMaturity, start)),
+	start := ops.BigMul(midnightDay, big.NewInt(startDays))
+	end := ops.BigMul(midnightDay, big.NewInt(endDays))
+	feeLower := ops.BigMul(big.NewInt(int64(lower)), midnightCbp)
+	feeUpper := ops.BigMul(big.NewInt(int64(upper)), midnightCbp)
+	sum := ops.BigAdd(
+		ops.BigMul(feeLower, ops.BigSub(end, timeToMaturity)),
+		ops.BigMul(feeUpper, ops.BigSub(timeToMaturity, start)),
 	)
-	return sum.Div(sum, new(big.Int).Sub(end, start)), nil
+	return sum.Div(sum, ops.BigSub(end, start)), nil
 }
 
 // MidnightPosition is position(id, user) without the collateral array; Credit, PendingFee and LastLossFactor are stale until UpdateView or updatePosition runs.
@@ -352,7 +352,7 @@ func (p *MidnightPosition) UpdateView(lossFactor, maturity *big.Int, timestamp u
 
 	postSlashCredit := new(big.Int)
 	if p.LastLossFactor.Cmp(maxUint128) < 0 {
-		v, ok := ops.MulDivUint256(p.Credit, new(big.Int).Sub(maxUint128, lossFactor), new(big.Int).Sub(maxUint128, p.LastLossFactor), ops.RoundDown)
+		v, ok := ops.MulDivUint256(p.Credit, ops.BigSub(maxUint128, lossFactor), ops.BigSub(maxUint128, p.LastLossFactor), ops.RoundDown)
 		if !ok {
 			return nil, fmt.Errorf("morpho: midnightUpdateView: %w", ErrMathReverts)
 		}
@@ -361,12 +361,12 @@ func (p *MidnightPosition) UpdateView(lossFactor, maturity *big.Int, timestamp u
 
 	postSlashPendingFee := new(big.Int)
 	if p.Credit.Sign() > 0 {
-		slashed := new(big.Int).Sub(p.Credit, postSlashCredit)
+		slashed := ops.BigSub(p.Credit, postSlashCredit)
 		if slashed.Sign() < 0 {
 			return nil, fmt.Errorf("morpho: midnightUpdateView: %w: loss factor %s is below the position's %s", ErrMathReverts, lossFactor, p.LastLossFactor)
 		}
 		decrease, ok := ops.MulDivUint256(p.PendingFee, slashed, p.Credit, ops.RoundUp)
-		if !ok || new(big.Int).Add(new(big.Int).Mul(p.PendingFee, slashed), new(big.Int).Sub(p.Credit, big.NewInt(1))).BitLen() > 256 {
+		if !ok || ops.BigAdd(ops.BigMul(p.PendingFee, slashed), ops.BigSub(p.Credit, big.NewInt(1))).BitLen() > 256 {
 			return nil, fmt.Errorf("morpho: midnightUpdateView: %w", ErrMathReverts)
 		}
 		postSlashPendingFee.Sub(p.PendingFee, decrease)
@@ -378,19 +378,19 @@ func (p *MidnightPosition) UpdateView(lossFactor, maturity *big.Int, timestamp u
 	fee := new(big.Int)
 	if p.LastAccrual.Cmp(maturity) < 0 {
 		accrualEnd := ops.BigMin(new(big.Int).SetUint64(timestamp), maturity)
-		elapsed := new(big.Int).Sub(accrualEnd, p.LastAccrual)
+		elapsed := ops.BigSub(accrualEnd, p.LastAccrual)
 		if elapsed.Sign() < 0 {
 			return nil, fmt.Errorf("morpho: midnightUpdateView: %w: timestamp %d is before the last accrual %s", ErrMathReverts, timestamp, p.LastAccrual)
 		}
-		v, ok := ops.MulDivUint256(postSlashPendingFee, elapsed, new(big.Int).Sub(maturity, p.LastAccrual), ops.RoundDown)
+		v, ok := ops.MulDivUint256(postSlashPendingFee, elapsed, ops.BigSub(maturity, p.LastAccrual), ops.RoundDown)
 		if !ok {
 			return nil, fmt.Errorf("morpho: midnightUpdateView: %w", ErrMathReverts)
 		}
 		fee = v
 	}
 
-	credit := new(big.Int).Sub(postSlashCredit, fee)
-	pendingFee := new(big.Int).Sub(postSlashPendingFee, fee)
+	credit := ops.BigSub(postSlashCredit, fee)
+	pendingFee := ops.BigSub(postSlashPendingFee, fee)
 	if credit.Sign() < 0 || pendingFee.Sign() < 0 {
 		return nil, fmt.Errorf("morpho: midnightUpdateView: %w: fee %s exceeds credit %s or pending fee %s", ErrMathReverts, fee, postSlashCredit, postSlashPendingFee)
 	}
@@ -418,7 +418,7 @@ func (u *MidnightUpdatedPosition) FaceValue() (*big.Int, error) {
 	if u == nil || !ops.IsUint(u.Credit, 128) || !ops.IsUint(u.PendingFee, 128) {
 		return nil, fmt.Errorf("morpho: midnightFaceValue: %w: updated position is nil or not uint128", bind.ErrInvalidRequest)
 	}
-	v := new(big.Int).Sub(u.Credit, u.PendingFee)
+	v := ops.BigSub(u.Credit, u.PendingFee)
 	if v.Sign() < 0 {
 		return nil, fmt.Errorf("morpho: midnightFaceValue: %w: pending fee %s exceeds credit %s", ErrMathReverts, u.PendingFee, u.Credit)
 	}
@@ -451,7 +451,7 @@ func (u *MidnightUpdatedPosition) PendingFeeDecrease(units *big.Int) (*big.Int, 
 		return new(big.Int), nil
 	}
 	v, ok := ops.MulDivUint256(u.PendingFee, units, u.Credit, ops.RoundUp)
-	if !ok || new(big.Int).Add(new(big.Int).Mul(u.PendingFee, units), new(big.Int).Sub(u.Credit, big.NewInt(1))).BitLen() > 256 {
+	if !ok || ops.BigAdd(ops.BigMul(u.PendingFee, units), ops.BigSub(u.Credit, big.NewInt(1))).BitLen() > 256 {
 		return nil, fmt.Errorf("morpho: midnightPendingFeeDecrease: %w", ErrMathReverts)
 	}
 	if v.Cmp(u.PendingFee) > 0 {

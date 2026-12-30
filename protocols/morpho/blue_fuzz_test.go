@@ -79,8 +79,8 @@ func FuzzBlueLiquidationPriceIsTheHealthBoundary(f *testing.F) {
 		}
 
 		price, err := LiquidationPrice(collateral, borrowed, lltv)
-		require.NoError(t, err)
-		if price.BitLen() > 256 {
+		if err != nil {
+			require.ErrorIs(t, err, ErrMathReverts)
 			return
 		}
 		atPrice, err := MaxBorrow(collateral, price, lltv)

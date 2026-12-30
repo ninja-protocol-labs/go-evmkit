@@ -131,7 +131,9 @@ func TestWstETHReadsRejectMalformedResult(t *testing.T) {
 			for name, call := range map[string]func() (any, error){
 				"stEthPerToken": func() (any, error) { return r.StEthPerToken(t.Context(), nil, NewWstETHRequest(wsteth)) },
 				"stETH":         func() (any, error) { return r.StETH(t.Context(), nil, NewWstETHRequest(wsteth)) },
-				"wrap":          func() (any, error) { return r.CallWrap(t.Context(), nil, NewWrapRequest(wsteth, big.NewInt(1))) },
+				"wrap": func() (any, error) {
+					return r.CallWrap(t.Context(), bind.NewCallOptions().WithFrom(wsteth), NewWrapRequest(wsteth, big.NewInt(1)))
+				},
 			} {
 				_, err := call()
 				require.ErrorContains(t, err, "lido: "+name+": ", name)
@@ -149,7 +151,7 @@ func TestWstETHReadsMapRevertAndKeepTransportErrors(t *testing.T) {
 	revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + data + `"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-	minted, err := NewWstETHReader(c).CallWrap(t.Context(), nil, NewWrapRequest(wsteth, big.NewInt(0)))
+	minted, err := NewWstETHReader(c).CallWrap(t.Context(), bind.NewCallOptions().WithFrom(wsteth), NewWrapRequest(wsteth, big.NewInt(0)))
 	require.Nil(t, minted)
 	require.ErrorIs(t, err, ErrZeroAmount)
 	require.ErrorIs(t, err, revert)

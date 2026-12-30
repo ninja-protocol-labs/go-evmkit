@@ -239,7 +239,7 @@ func TestCallSubmitSendsAmountAsValue(t *testing.T) {
 	require.Equal(t, "797949761936416", shares.String())
 	require.Nil(t, opts.Value)
 
-	shares, err = NewLidoReader(mocks.NewClient(t)).CallSubmit(t.Context(), bind.NewCallOptions().WithValue(big.NewInt(1)), NewSubmitRequest(steth, zero, big.NewInt(1)))
+	shares, err = NewLidoReader(mocks.NewClient(t)).CallSubmit(t.Context(), bind.NewCallOptions().WithFrom(user).WithValue(big.NewInt(1)), NewSubmitRequest(steth, zero, big.NewInt(1)))
 	require.Nil(t, shares)
 	require.ErrorIs(t, err, bind.ErrInvalidOptions)
 	require.EqualError(t, err, "lido: submit: invalid options: value must be nil, the request amount is sent")
@@ -492,4 +492,68 @@ func TestLidoPromotesERC20AndPermit(t *testing.T) {
 	nonce, err := l.Nonces(t.Context(), nil, erc2612.NewNoncesRequest(steth, owner))
 	require.NoError(t, err)
 	require.Equal(t, "42", nonce.String())
+}
+
+func TestLidoCallsRequireFromAndRejectValue(t *testing.T) {
+	steth := types.MustNewAddressFromHex("0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84")
+	wsteth := types.MustNewAddressFromHex("0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0")
+	queue := types.MustNewAddressFromHex("0x889edC2eDab5f40e902b864aD4d7AdE8E412F9B1")
+	user := types.MustNewAddressFromHex("0x833e1D0b8Bc979D49d57b65dCF18364694B16D52")
+	sig, err := types.NewSignatureFromRSV(big.NewInt(1), big.NewInt(1), 0)
+	require.NoError(t, err)
+	amounts := []*big.Int{big.NewInt(1000)}
+	permit := NewPermitInput(big.NewInt(1000), big.NewInt(1), sig)
+	l := NewLidoReader(mocks.NewClient(t))
+	w := NewWstETHReader(mocks.NewClient(t))
+	q := NewWithdrawalQueueReader(mocks.NewClient(t))
+
+	for name, call := range map[string]func(opts *bind.CallOptions) error{
+		"transferShares": func(opts *bind.CallOptions) error {
+			_, err := l.CallTransferShares(t.Context(), opts, NewTransferSharesRequest(steth, user, big.NewInt(5)))
+			return err
+		},
+		"transferSharesFrom": func(opts *bind.CallOptions) error {
+			_, err := l.CallTransferSharesFrom(t.Context(), opts, NewTransferSharesFromRequest(steth, user, user, big.NewInt(5)))
+			return err
+		},
+		"wrap": func(opts *bind.CallOptions) error {
+			_, err := w.CallWrap(t.Context(), opts, NewWrapRequest(wsteth, big.NewInt(1000)))
+			return err
+		},
+		"unwrap": func(opts *bind.CallOptions) error {
+			_, err := w.CallUnwrap(t.Context(), opts, NewUnwrapRequest(wsteth, big.NewInt(1000)))
+			return err
+		},
+		"requestWithdrawals": func(opts *bind.CallOptions) error {
+			_, err := q.CallRequestWithdrawals(t.Context(), opts, NewRequestWithdrawalsRequest(queue, amounts, user))
+			return err
+		},
+		"requestWithdrawalsWstETH": func(opts *bind.CallOptions) error {
+			_, err := q.CallRequestWithdrawalsWstETH(t.Context(), opts, NewRequestWithdrawalsRequest(queue, amounts, user))
+			return err
+		},
+		"requestWithdrawalsWithPermit": func(opts *bind.CallOptions) error {
+			_, err := q.CallRequestWithdrawalsWithPermit(t.Context(), opts, NewRequestWithdrawalsWithPermitRequest(queue, amounts, user, permit))
+			return err
+		},
+		"requestWithdrawalsWstETHWithPermit": func(opts *bind.CallOptions) error {
+			_, err := q.CallRequestWithdrawalsWstETHWithPermit(t.Context(), opts, NewRequestWithdrawalsWithPermitRequest(queue, amounts, user, permit))
+			return err
+		},
+	} {
+		for _, opts := range []*bind.CallOptions{nil, bind.NewCallOptions(), bind.NewCallOptions().WithFrom(types.ZeroAddress())} {
+			err := call(opts)
+			require.ErrorIs(t, err, bind.ErrInvalidRequest, name)
+			require.ErrorContains(t, err, "lido: "+name+": invalid request: opts.From is unset", name)
+		}
+		err := call(bind.NewCallOptions().WithFrom(user).WithValue(big.NewInt(1)))
+		require.ErrorIs(t, err, bind.ErrInvalidRequest, name)
+		require.EqualError(t, err, "lido: "+name+": invalid request: value 1 sent to a nonpayable function", name)
+	}
+
+	for _, opts := range []*bind.CallOptions{nil, bind.NewCallOptions().WithFrom(types.ZeroAddress())} {
+		_, err := l.CallSubmit(t.Context(), opts, NewSubmitRequest(steth, types.ZeroAddress(), big.NewInt(1)))
+		require.ErrorIs(t, err, bind.ErrInvalidRequest)
+		require.EqualError(t, err, "lido: submit: invalid request: opts.From is unset, and stETH would mint to the zero address")
+	}
 }

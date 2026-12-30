@@ -186,7 +186,7 @@ func (r *EntryPointSimulatorReader) EstimateUserOperationGas(ctx context.Context
 			event = &events[i]
 		}
 		if event == nil {
-			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: simulateHandleOp: no UserOperationEvent for %s nonce %s", op.Sender, op.Nonce)
+			return nil, fmt.Errorf("erc4337: estimateUserOperationGas: simulateHandleOp: %w: no UserOperationEvent for %s nonce %s", rpc.ErrInvalidResponse, op.Sender, op.Nonce)
 		}
 
 		if event.Success {

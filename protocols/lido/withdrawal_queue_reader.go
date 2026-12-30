@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/ninja-protocol-labs/go-evmkit/bind"
+	"github.com/ninja-protocol-labs/go-evmkit/core/ops"
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 	"github.com/ninja-protocol-labs/go-evmkit/rpc"
 )
@@ -96,7 +97,7 @@ func (r *WithdrawalQueueReader) GetWithdrawalStatus(ctx context.Context, opts *b
 	}
 
 	if len(out) != len(req.RequestIDs) {
-		return nil, fmt.Errorf("lido: getWithdrawalStatus: %d statuses, not %d", len(out), len(req.RequestIDs))
+		return nil, fmt.Errorf("lido: getWithdrawalStatus: %w: %d statuses, not %d", rpc.ErrInvalidResponse, len(out), len(req.RequestIDs))
 	}
 
 	return out, nil
@@ -124,7 +125,7 @@ func (r *WithdrawalQueueReader) GetClaimableEther(ctx context.Context, opts *bin
 	}
 
 	if len(out) != len(req.RequestIDs) {
-		return nil, fmt.Errorf("lido: getClaimableEther: %d values, not %d", len(out), len(req.RequestIDs))
+		return nil, fmt.Errorf("lido: getClaimableEther: %w: %d values, not %d", rpc.ErrInvalidResponse, len(out), len(req.RequestIDs))
 	}
 
 	return out, nil
@@ -152,7 +153,7 @@ func (r *WithdrawalQueueReader) FindCheckpointHints(ctx context.Context, opts *b
 	}
 
 	if len(out) != len(req.RequestIDs) {
-		return nil, fmt.Errorf("lido: findCheckpointHints: %d hints, not %d", len(out), len(req.RequestIDs))
+		return nil, fmt.Errorf("lido: findCheckpointHints: %w: %d hints, not %d", rpc.ErrInvalidResponse, len(out), len(req.RequestIDs))
 	}
 
 	return out, nil
@@ -430,6 +431,14 @@ func (r *WithdrawalQueueReader) CallRequestWithdrawals(ctx context.Context, opts
 		return nil, fmt.Errorf("lido: requestWithdrawals: %w", err)
 	}
 
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("lido: requestWithdrawals: %w: opts.From is unset, and the queue would pull the stETH from the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("lido: requestWithdrawals: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
+	}
+
 	calldata, err := EncodeRequestWithdrawals(req.Amounts, req.Owner)
 	if err != nil {
 		return nil, fmt.Errorf("lido: requestWithdrawals: %w", err)
@@ -446,7 +455,7 @@ func (r *WithdrawalQueueReader) CallRequestWithdrawals(ctx context.Context, opts
 	}
 
 	if len(out) != len(req.Amounts) {
-		return nil, fmt.Errorf("lido: requestWithdrawals: %d request ids, not %d", len(out), len(req.Amounts))
+		return nil, fmt.Errorf("lido: requestWithdrawals: %w: %d request ids, not %d", rpc.ErrInvalidResponse, len(out), len(req.Amounts))
 	}
 
 	return out, nil
@@ -456,6 +465,14 @@ func (r *WithdrawalQueueReader) CallRequestWithdrawals(ctx context.Context, opts
 func (r *WithdrawalQueueReader) CallRequestWithdrawalsWstETH(ctx context.Context, opts *bind.CallOptions, req *RequestWithdrawalsRequest) ([]*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("lido: requestWithdrawalsWstETH: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("lido: requestWithdrawalsWstETH: %w: opts.From is unset, and the queue would pull the wstETH from the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("lido: requestWithdrawalsWstETH: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := EncodeRequestWithdrawalsWstETH(req.Amounts, req.Owner)
@@ -474,7 +491,7 @@ func (r *WithdrawalQueueReader) CallRequestWithdrawalsWstETH(ctx context.Context
 	}
 
 	if len(out) != len(req.Amounts) {
-		return nil, fmt.Errorf("lido: requestWithdrawalsWstETH: %d request ids, not %d", len(out), len(req.Amounts))
+		return nil, fmt.Errorf("lido: requestWithdrawalsWstETH: %w: %d request ids, not %d", rpc.ErrInvalidResponse, len(out), len(req.Amounts))
 	}
 
 	return out, nil
@@ -484,6 +501,14 @@ func (r *WithdrawalQueueReader) CallRequestWithdrawalsWstETH(ctx context.Context
 func (r *WithdrawalQueueReader) CallRequestWithdrawalsWithPermit(ctx context.Context, opts *bind.CallOptions, req *RequestWithdrawalsWithPermitRequest) ([]*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("lido: requestWithdrawalsWithPermit: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("lido: requestWithdrawalsWithPermit: %w: opts.From is unset, and the permit would not match the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("lido: requestWithdrawalsWithPermit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := EncodeRequestWithdrawalsWithPermit(req.Amounts, req.Owner, req.Permit)
@@ -502,7 +527,7 @@ func (r *WithdrawalQueueReader) CallRequestWithdrawalsWithPermit(ctx context.Con
 	}
 
 	if len(out) != len(req.Amounts) {
-		return nil, fmt.Errorf("lido: requestWithdrawalsWithPermit: %d request ids, not %d", len(out), len(req.Amounts))
+		return nil, fmt.Errorf("lido: requestWithdrawalsWithPermit: %w: %d request ids, not %d", rpc.ErrInvalidResponse, len(out), len(req.Amounts))
 	}
 
 	return out, nil
@@ -512,6 +537,14 @@ func (r *WithdrawalQueueReader) CallRequestWithdrawalsWithPermit(ctx context.Con
 func (r *WithdrawalQueueReader) CallRequestWithdrawalsWstETHWithPermit(ctx context.Context, opts *bind.CallOptions, req *RequestWithdrawalsWithPermitRequest) ([]*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("lido: requestWithdrawalsWstETHWithPermit: %w", err)
+	}
+
+	if opts == nil || opts.From == nil || opts.From.IsZero() {
+		return nil, fmt.Errorf("lido: requestWithdrawalsWstETHWithPermit: %w: opts.From is unset, and the permit would not match the zero address", bind.ErrInvalidRequest)
+	}
+
+	if !ops.BigIsZero(opts.Value) {
+		return nil, fmt.Errorf("lido: requestWithdrawalsWstETHWithPermit: %w: value %s sent to a nonpayable function", bind.ErrInvalidRequest, opts.Value)
 	}
 
 	calldata, err := EncodeRequestWithdrawalsWstETHWithPermit(req.Amounts, req.Owner, req.Permit)
@@ -530,7 +563,7 @@ func (r *WithdrawalQueueReader) CallRequestWithdrawalsWstETHWithPermit(ctx conte
 	}
 
 	if len(out) != len(req.Amounts) {
-		return nil, fmt.Errorf("lido: requestWithdrawalsWstETHWithPermit: %d request ids, not %d", len(out), len(req.Amounts))
+		return nil, fmt.Errorf("lido: requestWithdrawalsWstETHWithPermit: %w: %d request ids, not %d", rpc.ErrInvalidResponse, len(out), len(req.Amounts))
 	}
 
 	return out, nil
