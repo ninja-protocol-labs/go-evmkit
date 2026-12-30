@@ -124,6 +124,7 @@ type ProtocolAddressBook struct {
 	Lido      LidoAddressBook
 	Morpho    MorphoAddressBook
 	Merkl     MerklAddressBook
+	Ethena    EthenaAddressBook
 	Arbitrum  ArbitrumAddressBook
 	Optimism  OptimismAddressBook
 	ENS       ENSAddressBook
@@ -201,6 +202,13 @@ type MorphoAddressBook struct {
 
 type MerklAddressBook struct {
 	Distributor string
+}
+
+type EthenaAddressBook struct {
+	USDe       string
+	StakedUSDe string
+	Silo       string
+	SwapToken  string
 }
 
 type ArbitrumAddressBook struct {

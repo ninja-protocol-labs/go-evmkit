@@ -124,6 +124,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -289,6 +295,12 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -461,6 +473,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -627,6 +645,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -769,6 +793,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -910,6 +940,12 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1174,6 +1210,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+						StakedUSDe: "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497",
+						Silo:       "0x7FC7c91D556B400AFa565013E3F32055a0713425",
+						SwapToken:  "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1316,6 +1358,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1457,6 +1505,12 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1617,6 +1671,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1758,6 +1818,12 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1901,6 +1967,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2042,6 +2114,12 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Merkl: MerklAddressBook{
 						Distributor: "0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae",
+					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2190,6 +2268,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2320,6 +2404,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2449,6 +2539,12 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
+					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2607,6 +2703,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2737,6 +2839,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2866,6 +2974,12 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
+					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3014,6 +3128,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3144,6 +3264,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3273,6 +3399,12 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
+					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3419,6 +3551,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3548,6 +3686,12 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
+					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3679,6 +3823,12 @@ var configs = map[NetworkType]map[Network]Config{
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
 					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -3808,6 +3958,12 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Merkl: MerklAddressBook{
 						Distributor: "", // Not supported
+					},
+					Ethena: EthenaAddressBook{
+						USDe:       "", // Not supported
+						StakedUSDe: "", // Not supported
+						Silo:       "", // Not supported
+						SwapToken:  "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
