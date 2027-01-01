@@ -134,6 +134,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -309,6 +315,12 @@ var configs = map[NetworkType]map[Network]Config{
 					RocketPool: RocketPoolAddressBook{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
+					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -491,6 +503,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -667,6 +685,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -819,6 +843,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -970,6 +1000,12 @@ var configs = map[NetworkType]map[Network]Config{
 					RocketPool: RocketPoolAddressBook{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
+					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1244,6 +1280,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "0x1d8f8f00cfa6758d7bE78336684788Fb0ee0Fa46",
 						RETH:    "0xae78736Cd615f374D3085123A210448E74Fc6393",
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "0x308861A430be4cce5502d0A12724771Fc6DaF216",
+						EETH:               "0x35fA164735182de50811E8e2E824cFb9B6118ac2",
+						WeETH:              "0xCd5fE23C85820F7B72D0926FC9b05b43E359b7ee",
+						WithdrawRequestNFT: "0x7d5706f6ef3F89B3951E23e557CDFBC3239D4E2c",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1396,6 +1438,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1547,6 +1595,12 @@ var configs = map[NetworkType]map[Network]Config{
 					RocketPool: RocketPoolAddressBook{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
+					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1717,6 +1771,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1868,6 +1928,12 @@ var configs = map[NetworkType]map[Network]Config{
 					RocketPool: RocketPoolAddressBook{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
+					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2021,6 +2087,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2172,6 +2244,12 @@ var configs = map[NetworkType]map[Network]Config{
 					RocketPool: RocketPoolAddressBook{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
+					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2330,6 +2408,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2470,6 +2554,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2609,6 +2699,12 @@ var configs = map[NetworkType]map[Network]Config{
 					RocketPool: RocketPoolAddressBook{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
+					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2777,6 +2873,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2917,6 +3019,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3056,6 +3164,12 @@ var configs = map[NetworkType]map[Network]Config{
 					RocketPool: RocketPoolAddressBook{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
+					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3214,6 +3328,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3354,6 +3474,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3493,6 +3619,12 @@ var configs = map[NetworkType]map[Network]Config{
 					RocketPool: RocketPoolAddressBook{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
+					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3649,6 +3781,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3788,6 +3926,12 @@ var configs = map[NetworkType]map[Network]Config{
 					RocketPool: RocketPoolAddressBook{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
+					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3929,6 +4073,12 @@ var configs = map[NetworkType]map[Network]Config{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
 					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -4068,6 +4218,12 @@ var configs = map[NetworkType]map[Network]Config{
 					RocketPool: RocketPoolAddressBook{
 						Storage: "", // Not supported
 						RETH:    "", // Not supported
+					},
+					EtherFi: EtherFiAddressBook{
+						LiquidityPool:      "", // Not supported
+						EETH:               "", // Not supported
+						WeETH:              "", // Not supported
+						WithdrawRequestNFT: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
