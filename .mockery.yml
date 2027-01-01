@@ -139,6 +139,10 @@ packages:
     config:
       all: true
       filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/rocketpool:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
   github.com/ninja-protocol-labs/go-evmkit/protocols/uniswap/calibur:
     config:
       filename: "{{.InterfaceName | lower}}.go"

@@ -130,6 +130,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -301,6 +305,10 @@ var configs = map[NetworkType]map[Network]Config{
 						StakedUSDe: "", // Not supported
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
+					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -479,6 +487,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -651,6 +663,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -799,6 +815,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -946,6 +966,10 @@ var configs = map[NetworkType]map[Network]Config{
 						StakedUSDe: "", // Not supported
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
+					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1216,6 +1240,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "0x7FC7c91D556B400AFa565013E3F32055a0713425",
 						SwapToken:  "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "0x1d8f8f00cfa6758d7bE78336684788Fb0ee0Fa46",
+						RETH:    "0xae78736Cd615f374D3085123A210448E74Fc6393",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1364,6 +1392,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1511,6 +1543,10 @@ var configs = map[NetworkType]map[Network]Config{
 						StakedUSDe: "", // Not supported
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
+					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1677,6 +1713,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1824,6 +1864,10 @@ var configs = map[NetworkType]map[Network]Config{
 						StakedUSDe: "", // Not supported
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
+					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1973,6 +2017,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2120,6 +2168,10 @@ var configs = map[NetworkType]map[Network]Config{
 						StakedUSDe: "", // Not supported
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
+					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2274,6 +2326,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2410,6 +2466,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2545,6 +2605,10 @@ var configs = map[NetworkType]map[Network]Config{
 						StakedUSDe: "", // Not supported
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
+					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2709,6 +2773,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2845,6 +2913,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2980,6 +3052,10 @@ var configs = map[NetworkType]map[Network]Config{
 						StakedUSDe: "", // Not supported
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
+					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3134,6 +3210,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3270,6 +3350,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3405,6 +3489,10 @@ var configs = map[NetworkType]map[Network]Config{
 						StakedUSDe: "", // Not supported
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
+					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3557,6 +3645,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3692,6 +3784,10 @@ var configs = map[NetworkType]map[Network]Config{
 						StakedUSDe: "", // Not supported
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
+					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3829,6 +3925,10 @@ var configs = map[NetworkType]map[Network]Config{
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
 					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -3964,6 +4064,10 @@ var configs = map[NetworkType]map[Network]Config{
 						StakedUSDe: "", // Not supported
 						Silo:       "", // Not supported
 						SwapToken:  "", // Not supported
+					},
+					RocketPool: RocketPoolAddressBook{
+						Storage: "", // Not supported
+						RETH:    "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported

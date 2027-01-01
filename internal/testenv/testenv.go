@@ -118,16 +118,17 @@ type StandardAddressBook struct {
 }
 
 type ProtocolAddressBook struct {
-	Uniswap   UniswapAddressBook
-	Chainlink ChainlinkAddressBook
-	Aave      AaveAddressBook
-	Lido      LidoAddressBook
-	Morpho    MorphoAddressBook
-	Merkl     MerklAddressBook
-	Ethena    EthenaAddressBook
-	Arbitrum  ArbitrumAddressBook
-	Optimism  OptimismAddressBook
-	ENS       ENSAddressBook
+	Uniswap    UniswapAddressBook
+	Chainlink  ChainlinkAddressBook
+	Aave       AaveAddressBook
+	Lido       LidoAddressBook
+	Morpho     MorphoAddressBook
+	Merkl      MerklAddressBook
+	Ethena     EthenaAddressBook
+	RocketPool RocketPoolAddressBook
+	Arbitrum   ArbitrumAddressBook
+	Optimism   OptimismAddressBook
+	ENS        ENSAddressBook
 }
 
 type AaveAddressBook struct {
@@ -209,6 +210,11 @@ type EthenaAddressBook struct {
 	StakedUSDe string
 	Silo       string
 	SwapToken  string
+}
+
+type RocketPoolAddressBook struct {
+	Storage string
+	RETH    string
 }
 
 type ArbitrumAddressBook struct {
