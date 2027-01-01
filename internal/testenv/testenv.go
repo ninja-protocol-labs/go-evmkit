@@ -126,6 +126,7 @@ type ProtocolAddressBook struct {
 	Merkl      MerklAddressBook
 	Ethena     EthenaAddressBook
 	RocketPool RocketPoolAddressBook
+	EtherFi    EtherFiAddressBook
 	Arbitrum   ArbitrumAddressBook
 	Optimism   OptimismAddressBook
 	ENS        ENSAddressBook
@@ -215,6 +216,13 @@ type EthenaAddressBook struct {
 type RocketPoolAddressBook struct {
 	Storage string
 	RETH    string
+}
+
+type EtherFiAddressBook struct {
+	LiquidityPool      string
+	EETH               string
+	WeETH              string
+	WithdrawRequestNFT string
 }
 
 type ArbitrumAddressBook struct {
