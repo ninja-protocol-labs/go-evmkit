@@ -1,0 +1,207 @@
+{
+  "sources": [
+    {
+      "name": "staked-aave",
+      "chainId": 1,
+      "address": "0x0fE58FE1CaA69951dC924A8c222bE19013B89476",
+      "match": "exact_match",
+      "root": "sources",
+      "path": "staked-aave",
+      "profile": "v3",
+      "note": "AGPL-3.0 and MIT (Aave), OpenZeppelin MIT; StakedAaveV3 revision 6 behind the stkAAVE proxy 0x4da27a545c0c5B758a6BA100e3a049001de870f5, from its Sourcify exact match, immutables aside the runtime bytecode rebuilds identically"
+    }
+  ],
+  "compiler": {
+    "remappings": [
+      "openzeppelin-contracts/=staked-aave/lib/openzeppelin-contracts/",
+      "aave-token-v3/=staked-aave/lib/aave-token-v3/src/"
+    ],
+    "profiles": [
+      {
+        "name": "v3",
+        "solc": "0.8.21",
+        "evm": "paris",
+        "optimizerRuns": 200,
+        "viaIR": false,
+        "bytecodeHash": "ipfs"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "staked-aave/lib/aave-token-v3/src/BaseAaveToken.sol",
+      "source": "staked-aave",
+      "sha256": "f9994ecb674a64ad6ea8c92ff9e5687ee4b96a0fdfc346910b667d5e42520518"
+    },
+    {
+      "path": "staked-aave/lib/aave-token-v3/src/BaseDelegation.sol",
+      "source": "staked-aave",
+      "sha256": "1ec463ad94173f7590a44c1c759f3f5b389b49831d8e56d6c38ab860fb254c20"
+    },
+    {
+      "path": "staked-aave/lib/aave-token-v3/src/DelegationAwareBalance.sol",
+      "source": "staked-aave",
+      "sha256": "dc51241d2b88bb2aff9fc883a61984594ac094fb31c09552508e98d83ef9c521"
+    },
+    {
+      "path": "staked-aave/lib/aave-token-v3/src/interfaces/IGovernancePowerDelegationToken.sol",
+      "source": "staked-aave",
+      "sha256": "6e48c7848135f7ba8e143509b05ee177ffd2db400c81d00bd45a09bc34ddb829"
+    },
+    {
+      "path": "staked-aave/lib/aave-token-v3/src/utils/EIP712.sol",
+      "source": "staked-aave",
+      "sha256": "f243b66382104206a2b130ed511bc15b7bcf958d9b2b0363be33b0aaa61bfdc5"
+    },
+    {
+      "path": "staked-aave/lib/aave-token-v3/src/utils/SafeCast72.sol",
+      "source": "staked-aave",
+      "sha256": "e9e7e685dc21b9fd7454a0bc1e8d96f3b570f7c1f690159e89b5a86adb4531b3"
+    },
+    {
+      "path": "staked-aave/lib/openzeppelin-contracts/contracts/interfaces/IERC5267.sol",
+      "source": "staked-aave",
+      "sha256": "859de1aab1356fa124ad0159796728c25d256c36b74028e5387c7558faa14b91"
+    },
+    {
+      "path": "staked-aave/lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol",
+      "source": "staked-aave",
+      "sha256": "00c48a268e5ce4c8c67f36da5a577869e792576a4102121a2344e5394f8eced4"
+    },
+    {
+      "path": "staked-aave/lib/openzeppelin-contracts/contracts/token/ERC20/extensions/IERC20Metadata.sol",
+      "source": "staked-aave",
+      "sha256": "ce3dbaac3f7bf3ea2a8357ae3b9d5931882ed03571f353a4114188f1a18e6369"
+    },
+    {
+      "path": "staked-aave/lib/openzeppelin-contracts/contracts/utils/Context.sol",
+      "source": "staked-aave",
+      "sha256": "73e04802477c3b567b681567c5e9dc168b30b415b9ac7b98f2b8aa609763e65a"
+    },
+    {
+      "path": "staked-aave/lib/openzeppelin-contracts/contracts/utils/ShortStrings.sol",
+      "source": "staked-aave",
+      "sha256": "4d0cee280ca797f7135ad84b72c632b1e26aed55fa01509f932b397a6b4a59d7"
+    },
+    {
+      "path": "staked-aave/lib/openzeppelin-contracts/contracts/utils/StorageSlot.sol",
+      "source": "staked-aave",
+      "sha256": "72e04e5133a9bd56f57b4717bd3827c2bacb5364b1ea847924b2875b8a98c66d"
+    },
+    {
+      "path": "staked-aave/lib/openzeppelin-contracts/contracts/utils/Strings.sol",
+      "source": "staked-aave",
+      "sha256": "0b2e58e149fb73133bd0fda7f87523c23ae7c661d88282ded958c40cb15b70ec"
+    },
+    {
+      "path": "staked-aave/lib/openzeppelin-contracts/contracts/utils/cryptography/ECDSA.sol",
+      "source": "staked-aave",
+      "sha256": "8b8de103a66df010d0146f7e9c048f6c39e002737d203c5ba75cf035a64c1159"
+    },
+    {
+      "path": "staked-aave/lib/openzeppelin-contracts/contracts/utils/math/Math.sol",
+      "source": "staked-aave",
+      "sha256": "6365a943b6e08e022edf4392f7f8e569092bdd51cb7df9d7471a558a964aa5ca"
+    },
+    {
+      "path": "staked-aave/lib/openzeppelin-contracts/contracts/utils/math/SignedMath.sol",
+      "source": "staked-aave",
+      "sha256": "8310add6d494ada7bb5fb435b40920f758441d0fd2426692475dff7bcb91b0e6"
+    },
+    {
+      "path": "staked-aave/src/contracts/AaveDistributionManager.sol",
+      "source": "staked-aave",
+      "sha256": "b1886ca59f021cb73340c0efcb00886bf96287ebdbfecf712ac0646d1d454fec"
+    },
+    {
+      "path": "staked-aave/src/contracts/BaseMintableAaveToken.sol",
+      "source": "staked-aave",
+      "sha256": "c84f196e9dfe21151bec9927abda0693ccbecfb8c66e51c6763b0b0e096f0f95"
+    },
+    {
+      "path": "staked-aave/src/contracts/StakedAaveV3.sol",
+      "source": "staked-aave",
+      "sha256": "c065bfe762c12a858b254b8b5f75bdae8e1201ee5adaacecec283d486cc49675"
+    },
+    {
+      "path": "staked-aave/src/contracts/StakedTokenV2.sol",
+      "source": "staked-aave",
+      "sha256": "964bbceb57e5b86c754f4791977c7adb786548b916dbaeff63b8f9ea605ab611"
+    },
+    {
+      "path": "staked-aave/src/contracts/StakedTokenV3.sol",
+      "source": "staked-aave",
+      "sha256": "7b630e49e951c792a1a798164bf0d5dd39e0a172ff975368c4d5cf5a96c3c108"
+    },
+    {
+      "path": "staked-aave/src/interfaces/IAaveDistributionManager.sol",
+      "source": "staked-aave",
+      "sha256": "126343f31f047cd5244614f0ea43119dd5682558bcbf2569e61efce615b37348"
+    },
+    {
+      "path": "staked-aave/src/interfaces/IERC20WithPermit.sol",
+      "source": "staked-aave",
+      "sha256": "a530f37d1e88c876105b6f058df471be1fd0ba61d71638dbe0e67d417eeeacf6"
+    },
+    {
+      "path": "staked-aave/src/interfaces/IGhoVariableDebtTokenTransferHook.sol",
+      "source": "staked-aave",
+      "sha256": "cc0aed9271b6171f955047c6fcdfe547b1b0e798df2db0437d4fe8b1e29fa92b"
+    },
+    {
+      "path": "staked-aave/src/interfaces/IStakedAaveV3.sol",
+      "source": "staked-aave",
+      "sha256": "b5a351bf8dd8a22158ee5751582c174db0bdda9b1f8341374aefdeb34d076ebe"
+    },
+    {
+      "path": "staked-aave/src/interfaces/IStakedTokenV2.sol",
+      "source": "staked-aave",
+      "sha256": "fb9cc5bfcaabf47111b117a2b4008f08c108fb379146b5a80a4d29ddc6657383"
+    },
+    {
+      "path": "staked-aave/src/interfaces/IStakedTokenV3.sol",
+      "source": "staked-aave",
+      "sha256": "86a04ead851ca3f4d03a3c1ac690188cf40db162f308cdf0f51498ef68e65b1a"
+    },
+    {
+      "path": "staked-aave/src/lib/Address.sol",
+      "source": "staked-aave",
+      "sha256": "c26b01050eee95e24d03eddbbb9102c4fe2643b735241713520fd1d90242ae0f"
+    },
+    {
+      "path": "staked-aave/src/lib/DistributionTypes.sol",
+      "source": "staked-aave",
+      "sha256": "15fce6c1c1eda923b2546fd5dfd1a6f50027e22aa52dee0d84bb17870591c4b3"
+    },
+    {
+      "path": "staked-aave/src/lib/GovernancePowerWithSnapshot.sol",
+      "source": "staked-aave",
+      "sha256": "fb6fd806287f6cc665db28de04fe91f49e424ada1281eb86aa7b5cf4ce860eb7"
+    },
+    {
+      "path": "staked-aave/src/lib/PercentageMath.sol",
+      "source": "staked-aave",
+      "sha256": "7f8d6053ab626ea1249d02059e9c7104356d110f8139cca4c29dacb94492771e"
+    },
+    {
+      "path": "staked-aave/src/lib/SafeCast.sol",
+      "source": "staked-aave",
+      "sha256": "a5dab332e2caa1db5aae709693e59431132aa720528d0245a647dde6e93d7436"
+    },
+    {
+      "path": "staked-aave/src/lib/SafeERC20.sol",
+      "source": "staked-aave",
+      "sha256": "88ba7c4e10df9ecb119cd9a73827d464813f29d69f1c081fb07e58f5ef3c71cf"
+    },
+    {
+      "path": "staked-aave/src/utils/RoleManager.sol",
+      "source": "staked-aave",
+      "sha256": "a1ba8d2ed97a443a5e7b51b34af133ee632bbabe5eca264161ddad39f6f177d8"
+    },
+    {
+      "path": "staked-aave/src/utils/VersionedInitializable.sol",
+      "source": "staked-aave",
+      "sha256": "69e32182a8a6303eb7426cf08a27d5614a3caaa5e567c8e486bdc5b8283f3fc5"
+    }
+  ]
+}

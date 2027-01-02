@@ -133,9 +133,16 @@ type ProtocolAddressBook struct {
 }
 
 type AaveAddressBook struct {
-	V3        AaveV3AddressBook
-	V3Markets []AaveV3AddressBook
-	V4        []AaveV4AddressBook
+	SafetyModule AaveSafetyModuleAddressBook
+	V3           AaveV3AddressBook
+	V3Markets    []AaveV3AddressBook
+	V4           []AaveV4AddressBook
+}
+
+// AaveSafetyModuleAddressBook holds the AAVE token and its Safety Module staking proxy (stkAAVE).
+type AaveSafetyModuleAddressBook struct {
+	AAVE       string
+	StakedAave string
 }
 
 type AaveV3AddressBook struct {
