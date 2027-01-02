@@ -36,22 +36,22 @@ func NewStakingAccountant(c rpc.Client) *StakingAccountant {
 // HYPEToKHYPE returns the kHYPE that Amount HYPE mints at the current rate.
 func (r *StakingAccountant) HYPEToKHYPE(ctx context.Context, opts *bind.CallOptions, req *AmountRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
-		return nil, fmt.Errorf("kinetiq: hYPEToKHYPE: %w", err)
+		return nil, fmt.Errorf("kinetiq: hypeToKHYPE: %w", err)
 	}
 
 	calldata, err := EncodeHYPEToKHYPE(req.Amount)
 	if err != nil {
-		return nil, fmt.Errorf("kinetiq: hYPEToKHYPE: %w", err)
+		return nil, fmt.Errorf("kinetiq: hypeToKHYPE: %w", err)
 	}
 
 	data, err := bind.Call(ctx, r.c, opts, req.Contract, calldata)
 	if err != nil {
-		return nil, fmt.Errorf("kinetiq: hYPEToKHYPE: %w", MapRevertError(err))
+		return nil, fmt.Errorf("kinetiq: hypeToKHYPE: %w", MapRevertError(err))
 	}
 
 	out, err := DecodeHYPEToKHYPE(data)
 	if err != nil {
-		return nil, fmt.Errorf("kinetiq: hYPEToKHYPE: %w", err)
+		return nil, fmt.Errorf("kinetiq: hypeToKHYPE: %w", err)
 	}
 
 	return out, nil

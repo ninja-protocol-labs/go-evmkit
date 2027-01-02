@@ -20,7 +20,7 @@ var (
 	totalStakedFn             = abi.NewFunction("totalStaked", nil, abi.NewTypes(abi.Uint256))
 	totalClaimedFn            = abi.NewFunction("totalClaimed", nil, abi.NewTypes(abi.Uint256))
 	totalQueuedWithdrawalsFn  = abi.NewFunction("totalQueuedWithdrawals", nil, abi.NewTypes(abi.Uint256))
-	hYPEBufferFn              = abi.NewFunction("hypeBuffer", nil, abi.NewTypes(abi.Uint256))
+	hypeBufferFn              = abi.NewFunction("hypeBuffer", nil, abi.NewTypes(abi.Uint256))
 	targetBufferFn            = abi.NewFunction("targetBuffer", nil, abi.NewTypes(abi.Uint256))
 	stakingPausedFn           = abi.NewFunction("stakingPaused", nil, abi.NewTypes(abi.Bool))
 	withdrawalPausedFn        = abi.NewFunction("withdrawalPaused", nil, abi.NewTypes(abi.Bool))
@@ -181,12 +181,12 @@ func DecodeTotalQueuedWithdrawals(data []byte) (*big.Int, error) {
 
 // EncodeHYPEBuffer returns the calldata for hypeBuffer().
 func EncodeHYPEBuffer() []byte {
-	return hYPEBufferFn.SelectorBytes()
+	return hypeBufferFn.SelectorBytes()
 }
 
 // DecodeHYPEBuffer decodes the return data of hypeBuffer, the HYPE the manager holds back from delegation to serve withdrawals.
 func DecodeHYPEBuffer(data []byte) (*big.Int, error) {
-	out, err := hYPEBufferFn.DecodeSingleReturn[*big.Int](data)
+	out, err := hypeBufferFn.DecodeSingleReturn[*big.Int](data)
 	if err != nil {
 		return nil, fmt.Errorf("kinetiq: decodeHYPEBuffer: %w", err)
 	}

@@ -249,17 +249,17 @@ func (r *StakingManagerReader) TotalQueuedWithdrawals(ctx context.Context, opts 
 // HYPEBuffer returns the HYPE the manager holds back from delegation to serve withdrawals.
 func (r *StakingManagerReader) HYPEBuffer(ctx context.Context, opts *bind.CallOptions, req *StakingManagerRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
-		return nil, fmt.Errorf("kinetiq: hYPEBuffer: %w", err)
+		return nil, fmt.Errorf("kinetiq: hypeBuffer: %w", err)
 	}
 
 	data, err := bind.Call(ctx, r.c, opts, req.Contract, EncodeHYPEBuffer())
 	if err != nil {
-		return nil, fmt.Errorf("kinetiq: hYPEBuffer: %w", MapRevertError(err))
+		return nil, fmt.Errorf("kinetiq: hypeBuffer: %w", MapRevertError(err))
 	}
 
 	out, err := DecodeHYPEBuffer(data)
 	if err != nil {
-		return nil, fmt.Errorf("kinetiq: hYPEBuffer: %w", err)
+		return nil, fmt.Errorf("kinetiq: hypeBuffer: %w", err)
 	}
 
 	return out, nil
