@@ -1,0 +1,329 @@
+{
+  "sources": [
+    {
+      "name": "staking-manager-router",
+      "chainId": 999,
+      "address": "0x23fda3b9f944dbeaf2dcd5e7b9f8207b102c933f",
+      "match": "match",
+      "root": "sources",
+      "path": "kinetiq",
+      "profile": "kinetiq",
+      "note": "StakingManagerRouter, the diamond router behind the StakingManager proxy 0x393D0B87Ed38fc779FD9611144aE649BA6082109, from its Sourcify exact match on HyperEVM; Kinetiq sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v5); the @openzeppelin imports are rewritten to relative lib/ paths, so this tree rebuilds the runtime except the metadata trailer while the verified sources rebuild it exactly"
+    },
+    {
+      "name": "staking-facet",
+      "chainId": 999,
+      "address": "0x4F2A7FDAB14dF9800B2115ff702ecbB9D7E8097d",
+      "match": "match",
+      "root": "sources",
+      "path": "kinetiq",
+      "profile": "kinetiq",
+      "note": "StakingFacet, the facet the router sends stake() and stake(address) to, from its Sourcify exact match on HyperEVM; Kinetiq sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v5); the @openzeppelin imports are rewritten to relative lib/ paths, so this tree rebuilds the runtime except the metadata trailer while the verified sources rebuild it exactly"
+    },
+    {
+      "name": "queued-withdrawal-facet",
+      "chainId": 999,
+      "address": "0x926F8e3765b1d896E4e969D6195667340b526cbe",
+      "match": "match",
+      "root": "sources",
+      "path": "kinetiq",
+      "profile": "kinetiq",
+      "note": "QueuedWithdrawalFacet, the facet for queueWithdrawal and confirmWithdrawal, from its Sourcify exact match on HyperEVM; Kinetiq sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v5); the @openzeppelin imports are rewritten to relative lib/ paths, so this tree rebuilds the runtime except the metadata trailer while the verified sources rebuild it exactly"
+    },
+    {
+      "name": "instant-unstake-facet",
+      "chainId": 999,
+      "address": "0xd59AcD15dBc65099E6f850E0978F829d96C6A1d6",
+      "match": "match",
+      "root": "sources",
+      "path": "kinetiq",
+      "profile": "kinetiq",
+      "note": "InstantUnstakeFacet, the facet for instantUnstake, from its Sourcify exact match on HyperEVM; Kinetiq sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v5); the @openzeppelin imports are rewritten to relative lib/ paths, so this tree rebuilds the runtime except the metadata trailer while the verified sources rebuild it exactly"
+    },
+    {
+      "name": "khype",
+      "chainId": 999,
+      "address": "0xfe3216d46448efd7708435eeb851950742681975",
+      "match": "match",
+      "root": "sources",
+      "path": "kinetiq",
+      "profile": "kinetiq",
+      "note": "KHYPE, the implementation behind the kHYPE proxy 0xfD739d4e423301CE9385c1fb8850539D657C296D, from its Sourcify exact match on HyperEVM; Kinetiq sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v5); the @openzeppelin imports are rewritten to relative lib/ paths, so this tree rebuilds the runtime except the metadata trailer while the verified sources rebuild it exactly"
+    },
+    {
+      "name": "staking-accountant",
+      "chainId": 999,
+      "address": "0x1bbfe538ccebe1df35c2ebe35203d40cb18fdae0",
+      "match": "match",
+      "root": "sources",
+      "path": "kinetiq",
+      "profile": "kinetiq",
+      "note": "StakingAccountant, the implementation behind 0x9209648Ec9D448EF57116B73A2f081835643dc7A that prices kHYPE, from its Sourcify exact match on HyperEVM; Kinetiq sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v5); the @openzeppelin imports are rewritten to relative lib/ paths, so this tree rebuilds the runtime except the metadata trailer while the verified sources rebuild it exactly"
+    },
+    {
+      "name": "instant-unstake-pool",
+      "chainId": 999,
+      "address": "0xbda05e701aadb24b0586ca70f67e63f38763ffdc",
+      "match": "match",
+      "root": "sources",
+      "path": "kinetiq",
+      "profile": "kinetiq",
+      "note": "InstantUnstakePool, the implementation behind 0x665b67793594fc5C251a3C95cbEb4B6245Cd2123 that pays instant unstakes from its HYPE buffer, from its Sourcify exact match on HyperEVM; Kinetiq sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v5); the @openzeppelin imports are rewritten to relative lib/ paths, so this tree rebuilds the runtime except the metadata trailer while the verified sources rebuild it exactly"
+    }
+  ],
+  "compiler": {
+    "remappings": [],
+    "profiles": [
+      {
+        "name": "kinetiq",
+        "solc": "0.8.26",
+        "evm": "cancun",
+        "optimizerRuns": 200,
+        "viaIR": true,
+        "bytecodeHash": "ipfs"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts-upgradeable/contracts/access/AccessControlUpgradeable.sol",
+      "source": "staking-manager-router",
+      "sha256": "1f076bc1a4077bc996538d275036c84f2211d858d7a750d9feb4eac0322144ce"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts-upgradeable/contracts/access/extensions/AccessControlEnumerableUpgradeable.sol",
+      "source": "staking-manager-router",
+      "sha256": "004c6f5bf06df4f5631eadbf863d62acc08cec1f756ce3c23840051a1c6a1035"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+      "source": "staking-manager-router",
+      "sha256": "a8b7eafa0fdc7cb5a644c8c61a8e4c51e031d5e1e6f268f72dbe18b768ead56e"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/ERC20Upgradeable.sol",
+      "source": "khype",
+      "sha256": "a9a7e3867feb168eb0db49a7c0e7be6f4e30b1693aed4d4205aa19bf34830122"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/extensions/ERC20PermitUpgradeable.sol",
+      "source": "khype",
+      "sha256": "6c600b2e7c93de078645ea7b8a12f69a15848b10be478de9f912ddf55d4fed02"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts-upgradeable/contracts/utils/ContextUpgradeable.sol",
+      "source": "staking-manager-router",
+      "sha256": "a08e16324da33a9d666dc07a22ae58031c242a3869f6808e55b4b82fc70cb209"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts-upgradeable/contracts/utils/NoncesUpgradeable.sol",
+      "source": "khype",
+      "sha256": "d63abfbf20ca119bf162ec5bb343df4b189208d1d0a73657555f688536498cd8"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts-upgradeable/contracts/utils/ReentrancyGuardUpgradeable.sol",
+      "source": "staking-manager-router",
+      "sha256": "11b45418823fd6e961d8db5cf5c2795b08f51f88a66f8e37a38fcd052ee711a4"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts-upgradeable/contracts/utils/cryptography/EIP712Upgradeable.sol",
+      "source": "khype",
+      "sha256": "61dc9caa959c734e66e8477fd0150ba53a6886de36ec704a0ffb749e5e0fe7fb"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts-upgradeable/contracts/utils/introspection/ERC165Upgradeable.sol",
+      "source": "staking-manager-router",
+      "sha256": "5306e9bfa3d0e9679d389c64441b02c4a8190f283985b9b5459027d929ec475b"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/access/IAccessControl.sol",
+      "source": "staking-manager-router",
+      "sha256": "c112f5c86fdc4e862f88d4f5694530342320923ebd5b5e7d9d8493550d337c2d"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/access/extensions/IAccessControlEnumerable.sol",
+      "source": "staking-manager-router",
+      "sha256": "f91dc4b5750c1bac7a6a11a6057f14f01121847e6a6284e1200d8a87a4c4ff1e"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/interfaces/IERC5267.sol",
+      "source": "khype",
+      "sha256": "efd1ebd1e04b6ef9c3b8781a097588f83da954323f438d54a71dc06508e6c7b8"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/interfaces/draft-IERC6093.sol",
+      "source": "khype",
+      "sha256": "56380323009ef4a119d44550b910fde1bff9cedde8f7f4c690152c7629bc3338"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol",
+      "source": "staking-manager-router",
+      "sha256": "30edf7394bab78d48b7db3a059248e1ea7c2c77d2ec0e37a13bb91415aafbe5a"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/token/ERC20/extensions/IERC20Metadata.sol",
+      "source": "khype",
+      "sha256": "9e7c70ec72d2f7d592e23ea84f3852b04f91f6f644ce57e0263493046b36afb9"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/token/ERC20/extensions/IERC20Permit.sol",
+      "source": "khype",
+      "sha256": "026aca1c8ee4574eb9719dca7dfc33e3e57a618715ae702a675e8a8c9ea1e82d"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/Panic.sol",
+      "source": "staking-manager-router",
+      "sha256": "270fc8401c1a13fae6a7a4a2dd6e381b95d658896701e51f0d3e2688acab3dec"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/StorageSlot.sol",
+      "source": "khype",
+      "sha256": "75704538dcb223239280c6726d9a31cf769a7816718517c997fc7d63bdb70778"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/Strings.sol",
+      "source": "khype",
+      "sha256": "27ab8a578913671cdda422a97e96c2239157be7a7c2cfb6d042ddd6963f200f9"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/cryptography/ECDSA.sol",
+      "source": "khype",
+      "sha256": "0964ddd02f4a7a8cf9ba130e3aeead588ca3d425d5bc13cc4221358c69108ed0"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/cryptography/MessageHashUtils.sol",
+      "source": "khype",
+      "sha256": "93e4c09f9c65d37a14d796601b67a67fc918e16957a6328261f8635e136adf76"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/introspection/IERC165.sol",
+      "source": "staking-manager-router",
+      "sha256": "7c5c3f98ab876991e7dd34b84d41137e836306eb9f36f6386a631f5be3f5d6d4"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/math/Math.sol",
+      "source": "staking-manager-router",
+      "sha256": "68cf79a637995d5ed243c4a5856b42a5e134ee8786a05034e24d75927fc40ebc"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/math/SafeCast.sol",
+      "source": "staking-manager-router",
+      "sha256": "9769274bf53f26a7c7896c526ea1980dc9bea5bf5c2a5fd04870008c4afc1de9"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/math/SignedMath.sol",
+      "source": "khype",
+      "sha256": "1ed50b1056af886752f0fb48a0165d381e69bb4a4b18b893b066dc144a7e08d7"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/structs/EnumerableMap.sol",
+      "source": "staking-accountant",
+      "sha256": "4e7258db20d558c64d06ad592e80718dd127d9553dc29632e7d73de26d6d2005"
+    },
+    {
+      "path": "kinetiq/lib/openzeppelin-contracts/contracts/utils/structs/EnumerableSet.sol",
+      "source": "staking-manager-router",
+      "sha256": "ed0804f9dcff9d2dceba8cc83f31669a84491dfcfe510050c9371aa7c48db09c"
+    },
+    {
+      "path": "kinetiq/src/Errors.sol",
+      "source": "staking-manager-router",
+      "sha256": "34a7f420ce0c4da47613714c238287d35454ecc7cdc926ce2e70f984522ece05"
+    },
+    {
+      "path": "kinetiq/src/InstantUnstakePool.sol",
+      "source": "instant-unstake-pool",
+      "sha256": "d6a34ef0e7d848e31e90a42e5d216d4134a5a786ad78d0aef23b86f72ffbf4f1"
+    },
+    {
+      "path": "kinetiq/src/KHYPE.sol",
+      "source": "khype",
+      "sha256": "552965759221b92bd032e60e802edc087c38fff4ee5fabde4c3658511daabb33"
+    },
+    {
+      "path": "kinetiq/src/StakingAccountant.sol",
+      "source": "staking-accountant",
+      "sha256": "fd973561989cbe7cf2784021d952a0764f87c863795983cbfdd64778f8a342dd"
+    },
+    {
+      "path": "kinetiq/src/StakingManagerRouter.sol",
+      "source": "staking-manager-router",
+      "sha256": "4c6bb52649c568d87a15c991cb3e84a7805d49f54ba283c0da56e320adb4063b"
+    },
+    {
+      "path": "kinetiq/src/StakingManagerStorage.sol",
+      "source": "staking-manager-router",
+      "sha256": "c63100d9c4be0d4a3fa0b65671e86cd02c8b5fa7a65441a710b26c52deeb40ea"
+    },
+    {
+      "path": "kinetiq/src/facets/InstantUnstakeFacet.sol",
+      "source": "instant-unstake-facet",
+      "sha256": "f827a833ccf5f254427afaf487879af9a7cb05c6740893c772e01e022b295b90"
+    },
+    {
+      "path": "kinetiq/src/facets/QueuedWithdrawalFacet.sol",
+      "source": "queued-withdrawal-facet",
+      "sha256": "799e1552174596440ea4d855605f476dc6b25756b00cf6188da666a0595c1d47"
+    },
+    {
+      "path": "kinetiq/src/facets/StakingFacet.sol",
+      "source": "staking-facet",
+      "sha256": "ab5c3cb889fc76c2bd92214b086ec6d63a1f4c8c1241a4ab2571b25daa7dbf4d"
+    },
+    {
+      "path": "kinetiq/src/interfaces/IFacet.sol",
+      "source": "staking-facet",
+      "sha256": "7bfaa4a241389dfffaa39481be9c3386b5ef3f772843b06e4babb2f350441a5a"
+    },
+    {
+      "path": "kinetiq/src/interfaces/IInstantUnstakePool.sol",
+      "source": "staking-manager-router",
+      "sha256": "b756f0d3e1db356cafafe1efabc552b64baa9d4676652899962c9abbf7738712"
+    },
+    {
+      "path": "kinetiq/src/interfaces/IKHYPE.sol",
+      "source": "staking-manager-router",
+      "sha256": "79b86c3836b92bd4347e72e1e79d0df3a91929a4aa46bac8b3c51034967f359f"
+    },
+    {
+      "path": "kinetiq/src/interfaces/IOracleManager.sol",
+      "source": "staking-manager-router",
+      "sha256": "551c8b42c78fed770dd57bae80e290be4552821e691094ce6281ef50035eb8ac"
+    },
+    {
+      "path": "kinetiq/src/interfaces/IPauserRegistry.sol",
+      "source": "staking-manager-router",
+      "sha256": "d7924b47ee59bb8c1dfdad70aa0eb2f231b7832cdcbdedea5c77ef77a846bc0f"
+    },
+    {
+      "path": "kinetiq/src/interfaces/IRewardShareTracker.sol",
+      "source": "staking-manager-router",
+      "sha256": "c33ff231ca509de310126a6d29a9d1336bdc2c6932c05d1e5f509c8a6f9bea5b"
+    },
+    {
+      "path": "kinetiq/src/interfaces/IStakingAccountant.sol",
+      "source": "staking-manager-router",
+      "sha256": "edf75ee2e608862a1f31da00f9b4d0c57af72fe801a3f0cd8f2780b398485e15"
+    },
+    {
+      "path": "kinetiq/src/interfaces/IStakingManager.sol",
+      "source": "staking-manager-router",
+      "sha256": "a49669f75be0b04f42753fa8d41210217ff6298196dd2825b7dfb9337aa3faae"
+    },
+    {
+      "path": "kinetiq/src/interfaces/IStakingManagerRouter.sol",
+      "source": "staking-manager-router",
+      "sha256": "bbfd0bc1eeaff1f4863a7a11cee0c3f2a9c755b5ce05000e151fffaeb936a0db"
+    },
+    {
+      "path": "kinetiq/src/interfaces/IValidatorManager.sol",
+      "source": "staking-manager-router",
+      "sha256": "f11b51b9c3d2ea5b83b5d600e5c23e87e8df6cae7f2b558c0906f03ce0d876aa"
+    },
+    {
+      "path": "kinetiq/src/lib/L1Write.sol",
+      "source": "staking-facet",
+      "sha256": "0c81790c9de1a4533505c218978644676c8f55d1d5c049f337d1d88d2a5220a0"
+    }
+  ]
+}
