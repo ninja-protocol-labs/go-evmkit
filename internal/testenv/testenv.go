@@ -129,6 +129,7 @@ type ProtocolAddressBook struct {
 	EtherFi    EtherFiAddressBook
 	BSC        BSCAddressBook
 	Polygon    PolygonAddressBook
+	Benqi      BenqiAddressBook
 	Arbitrum   ArbitrumAddressBook
 	Optimism   OptimismAddressBook
 	ENS        ENSAddressBook
@@ -271,6 +272,11 @@ type BSCAddressBook struct {
 // PolygonAddressBook holds the Polygon PoS StakeManager, which lives on Ethereum and lists each validator's ValidatorShare.
 type PolygonAddressBook struct {
 	StakeManager string
+}
+
+// BenqiAddressBook holds the Benqi liquid staking token, whose sAVAX shares redeem for AVAX after a cooldown.
+type BenqiAddressBook struct {
+	SAVAX string
 }
 
 type OptimismAddressBook struct {
