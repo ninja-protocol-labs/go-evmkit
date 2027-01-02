@@ -86,6 +86,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Arbitrum",
 							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
@@ -244,6 +248,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -426,6 +434,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Avalanche",
 							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
@@ -618,6 +630,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Base",
 							PoolAddressesProvider: "0xe20fCBdBfFC4Dd138cE8b2E6FBb6CB49777ad64D",
@@ -795,6 +811,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3BNB",
 							PoolAddressesProvider: "0xff75B6da14FfbbfD355Daf7a2731456b3562Ba6D",
@@ -953,6 +973,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Celo",
 							PoolAddressesProvider: "0x9F7Cf9417D5251C59fE94fB9147feEe1aAd9Cea5",
@@ -1111,6 +1135,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9",
+							StakedAave: "0x4da27a545c0c5B758a6BA100e3a049001de870f5",
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Ethereum",
 							PoolAddressesProvider: "0x2f39d218133AFaB8F2B819B1066c7E434Ad94E9e",
@@ -1390,6 +1418,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -1548,6 +1580,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Monad",
 							PoolAddressesProvider: "0x34793Fb9935F7bB5E5aE920fb963F39063E7A615",
@@ -1706,6 +1742,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Optimism",
 							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
@@ -1881,6 +1921,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Polygon",
 							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
@@ -2039,6 +2083,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -2197,6 +2245,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -2360,6 +2412,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3ArbitrumSepolia",
 							PoolAddressesProvider: "0xB25a5D144626a0D488e52AE717A051a2E9997076",
@@ -2506,6 +2562,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -2652,6 +2712,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Fuji",
 							PoolAddressesProvider: "0x07D04EfAAA0Ac69D19d107795aF247C42Eb50F1C",
@@ -2814,6 +2878,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3BaseSepolia",
 							PoolAddressesProvider: "0xE4C23309117Aa30342BFaae6c95c6478e0A4Ad00",
@@ -2971,6 +3039,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -3117,6 +3189,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -3280,6 +3356,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Sepolia",
 							PoolAddressesProvider: "0x012bAC54348C0E635dCAc9D5FB99f06F24136C9A",
@@ -3426,6 +3506,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -3572,6 +3656,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -3733,6 +3821,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3OptimismSepolia",
 							PoolAddressesProvider: "0x36616cf17557639614c1cdDb356b1B83fc0B2132",
@@ -3879,6 +3971,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -4025,6 +4121,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -4171,6 +4271,10 @@ var configs = map[NetworkType]map[Network]Config{
 						},
 					},
 					Aave: AaveAddressBook{
+						SafetyModule: AaveSafetyModuleAddressBook{
+							AAVE:       "", // Not supported
+							StakedAave: "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
