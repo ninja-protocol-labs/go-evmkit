@@ -132,6 +132,7 @@ type ProtocolAddressBook struct {
 	Benqi      BenqiAddressBook
 	Monad      MonadAddressBook
 	Kinetiq    KinetiqAddressBook
+	Kelp       KelpAddressBook
 	Arbitrum   ArbitrumAddressBook
 	Optimism   OptimismAddressBook
 	ENS        ENSAddressBook
@@ -289,6 +290,15 @@ type MonadAddressBook struct {
 // KinetiqAddressBook holds the Kinetiq StakingManager, which points to kHYPE, its StakingAccountant and the InstantUnstakePool.
 type KinetiqAddressBook struct {
 	StakingManager string
+}
+
+// KelpAddressBook holds the Kelp rsETH proxies: the deposit pool, withdrawal manager, oracle, config and the token.
+type KelpAddressBook struct {
+	DepositPool       string
+	WithdrawalManager string
+	Oracle            string
+	Config            string
+	RSETH             string
 }
 
 type OptimismAddressBook struct {

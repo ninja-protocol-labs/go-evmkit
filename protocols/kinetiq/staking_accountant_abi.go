@@ -9,7 +9,7 @@ import (
 
 // Function signatures of the Kinetiq StakingAccountant views.
 var (
-	hYPEToKHYPEFn            = abi.NewFunction("HYPEToKHYPE", abi.NewTypes(abi.Uint256), abi.NewTypes(abi.Uint256))
+	hypeToKHYPEFn            = abi.NewFunction("HYPEToKHYPE", abi.NewTypes(abi.Uint256), abi.NewTypes(abi.Uint256))
 	kHYPEToHYPEFn            = abi.NewFunction("kHYPEToHYPE", abi.NewTypes(abi.Uint256), abi.NewTypes(abi.Uint256))
 	accountantTotalStakedFn  = abi.NewFunction("totalStaked", nil, abi.NewTypes(abi.Uint256))
 	accountantTotalClaimedFn = abi.NewFunction("totalClaimed", nil, abi.NewTypes(abi.Uint256))
@@ -19,7 +19,7 @@ var (
 
 // EncodeHYPEToKHYPE returns the calldata for HYPEToKHYPE(amount).
 func EncodeHYPEToKHYPE(amount *big.Int) ([]byte, error) {
-	data, err := hYPEToKHYPEFn.EncodeCall(amount)
+	data, err := hypeToKHYPEFn.EncodeCall(amount)
 	if err != nil {
 		return nil, fmt.Errorf("kinetiq: encodeHYPEToKHYPE: %w", err)
 	}
@@ -28,7 +28,7 @@ func EncodeHYPEToKHYPE(amount *big.Int) ([]byte, error) {
 
 // DecodeHYPEToKHYPE decodes the return data of HYPEToKHYPE, the kHYPE that Amount HYPE mints at the current rate.
 func DecodeHYPEToKHYPE(data []byte) (*big.Int, error) {
-	out, err := hYPEToKHYPEFn.DecodeSingleReturn[*big.Int](data)
+	out, err := hypeToKHYPEFn.DecodeSingleReturn[*big.Int](data)
 	if err != nil {
 		return nil, fmt.Errorf("kinetiq: decodeHYPEToKHYPE: %w", err)
 	}

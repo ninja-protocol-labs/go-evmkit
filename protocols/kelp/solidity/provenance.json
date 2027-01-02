@@ -1,0 +1,367 @@
+{
+  "sources": [
+    {
+      "name": "deposit-pool",
+      "chainId": 1,
+      "address": "0xea38dfa108318288f36f13d06e821a64acda8320",
+      "match": "match",
+      "root": "sources",
+      "path": "kelp",
+      "profile": "kelp-runs-4000",
+      "note": "LRTDepositPool, the implementation behind the deposit pool proxy 0x036676389e48133B63a802f8635AD39E752D375D, from its Sourcify match on Ethereum; Kelp sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v4); the @openzeppelin imports are normalized to lib/ and rewritten to relative paths, so this tree rebuilds the runtime except the metadata trailer"
+    },
+    {
+      "name": "withdrawal-manager",
+      "chainId": 1,
+      "address": "0x0ecde3f414d1a245246d121e37191d9a63684e19",
+      "match": "match",
+      "root": "sources",
+      "path": "kelp",
+      "profile": "kelp-runs-2000",
+      "note": "LRTWithdrawalManager, the implementation behind the withdrawal manager proxy 0x62De59c08eB5dAE4b7E6F7a8cAd3006d6965ec16, from its Sourcify match on Ethereum; Kelp sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v4); the @openzeppelin imports are normalized to lib/ and rewritten to relative paths, so this tree rebuilds the runtime except the metadata trailer"
+    },
+    {
+      "name": "oracle",
+      "chainId": 1,
+      "address": "0xc59110239240761ccd3e670288443316e10dd271",
+      "match": "match",
+      "root": "sources",
+      "path": "kelp",
+      "profile": "kelp-runs-4000",
+      "note": "LRTOracle, the implementation behind the oracle proxy 0x349A73444b1a310BAe67ef67973022020d70020d, from its Sourcify match on Ethereum; Kelp sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v4); the @openzeppelin imports are normalized to lib/ and rewritten to relative paths, so this tree rebuilds the runtime except the metadata trailer"
+    },
+    {
+      "name": "config",
+      "chainId": 1,
+      "address": "0xd4f475a7df199b3106f622a3a825ff399d4dafce",
+      "match": "match",
+      "root": "sources",
+      "path": "kelp",
+      "profile": "kelp-runs-4000",
+      "note": "LRTConfig, the implementation behind the config proxy 0x947Cb49334e6571ccBFEF1f1f1178d8469D65ec7, from its Sourcify match on Ethereum; Kelp sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v4); the @openzeppelin imports are normalized to lib/ and rewritten to relative paths, so this tree rebuilds the runtime except the metadata trailer"
+    },
+    {
+      "name": "rseth",
+      "chainId": 1,
+      "address": "0x7159107483e623707c18c6e06cbc095bd0717783",
+      "match": "match",
+      "root": "sources",
+      "path": "kelp",
+      "profile": "kelp-runs-4000",
+      "note": "RSETH, the implementation behind the rsETH proxy 0xA1290d69c65A6Fe4DF752f95823fae25cB99e5A7, from its Sourcify match on Ethereum; Kelp sources under BUSL-1.1 or MIT as their SPDX headers state, MIT (OpenZeppelin contracts and contracts-upgradeable v4); the @openzeppelin imports are normalized to lib/ and rewritten to relative paths, so this tree rebuilds the runtime except the metadata trailer"
+    }
+  ],
+  "compiler": {
+    "remappings": [],
+    "profiles": [
+      {
+        "name": "kelp-runs-4000",
+        "solc": "0.8.27",
+        "evm": "cancun",
+        "optimizerRuns": 4000,
+        "viaIR": false,
+        "bytecodeHash": "ipfs"
+      },
+      {
+        "name": "kelp-runs-2000",
+        "solc": "0.8.27",
+        "evm": "cancun",
+        "optimizerRuns": 2000,
+        "viaIR": false,
+        "bytecodeHash": "ipfs"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "kelp/contracts/LRTConfig.sol",
+      "source": "config",
+      "sha256": "b54772770f9e0620432777039083a94e6cd4456004e137b83b5da5772a5d4c7d"
+    },
+    {
+      "path": "kelp/contracts/LRTDepositPool.sol",
+      "source": "deposit-pool",
+      "sha256": "b76968fcc8a6dd93026db2ebd4a58ae4286dd16e9a6dff3d8715b23133229b31"
+    },
+    {
+      "path": "kelp/contracts/LRTOracle.sol",
+      "source": "oracle",
+      "sha256": "5362beb32c665fbb13155f516d869cfcb4c5b14e38fdc07ee3084dd0b2135d91"
+    },
+    {
+      "path": "kelp/contracts/LRTWithdrawalManager.sol",
+      "source": "withdrawal-manager",
+      "sha256": "e499cacb5946a0d0bdc0def722712e1f0d7a587a04bcaf4a6260fcd5be60972e"
+    },
+    {
+      "path": "kelp/contracts/RSETH.sol",
+      "source": "rseth",
+      "sha256": "3e050ff20b745ef86f9aba6727e12a8921d8021c3ca78d621ed6e7934d98eb40"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/interfaces/IAVSRegistrar.sol",
+      "source": "deposit-pool",
+      "sha256": "d286efe23afc765877bd1570a0a650fa0999b2c96a5eaf6b150af7823f6f0c20"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/interfaces/IAllocationManager.sol",
+      "source": "deposit-pool",
+      "sha256": "94ef9e2b990795fc1e87cbd7a28d13215f5f4db059f3d9e32a554b4d53d266d6"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/interfaces/IDelegationManager.sol",
+      "source": "deposit-pool",
+      "sha256": "986f44b62f37524f8e7cd9a59e7ea3fd5683774c3b982aa08fcc55937d91720d"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/interfaces/IPauserRegistry.sol",
+      "source": "deposit-pool",
+      "sha256": "b313d373f0ab7e24dfc5d956a5ee75e66aacb4e5b97dcef55d12e1d89e577e1a"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/interfaces/IRewardsCoordinator.sol",
+      "source": "deposit-pool",
+      "sha256": "f5654c34a3f3696f71147b24394b53f238967b201311b60ae2609e31d0e70e71"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/interfaces/ISignatureUtils.sol",
+      "source": "deposit-pool",
+      "sha256": "78db54ffa38007643b4e11188ba1673d0a8914b2b51496b6a0e8d3f76f5f01c7"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/interfaces/IStrategy.sol",
+      "source": "deposit-pool",
+      "sha256": "730a5bb710887c60701da6acdb98c8903789a1141b4ddb075be6d8db4bd6d0ab"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/libraries/BeaconChainProofs.sol",
+      "source": "deposit-pool",
+      "sha256": "a6b4e4e229714bbe1521a1698d50a8157ef0bdcb6b698e90f2fa950c21f98a7c"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/libraries/Endian.sol",
+      "source": "deposit-pool",
+      "sha256": "e136c079aecbe8248f38dbda8d3df4f82a004aa31cbd3e959feba0dd7f0ff40a"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/libraries/Merkle.sol",
+      "source": "deposit-pool",
+      "sha256": "7842cfacbe84be6855f8f3d2ef186c30252993cabe0d40dd3ffa0ba640440187"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/libraries/OperatorSetLib.sol",
+      "source": "deposit-pool",
+      "sha256": "5f6c7baff60903a7e00a353df5eea48f1e903f8ec0d2da96f055c091f592c0e6"
+    },
+    {
+      "path": "kelp/contracts/external/eigenlayer/libraries/SlashingLib.sol",
+      "source": "deposit-pool",
+      "sha256": "abb1348d81e5787b4b0609bc986470a65843c3bad24750af37a6d498c891120f"
+    },
+    {
+      "path": "kelp/contracts/external/lido/ILido.sol",
+      "source": "deposit-pool",
+      "sha256": "372c3a1025bb2ba062259bba126e7bb64bc710bc2c200faab73b4c460317e431"
+    },
+    {
+      "path": "kelp/contracts/interfaces/ILRTConfig.sol",
+      "source": "deposit-pool",
+      "sha256": "98def9466aed52eb23f46c9d5f7037ec8d7d6f1f310e0098b1ae674ae9e97415"
+    },
+    {
+      "path": "kelp/contracts/interfaces/ILRTConverter.sol",
+      "source": "deposit-pool",
+      "sha256": "6faabc0a8fd5ffd4f382cf831dabe9709e827b98457c1f7c049feb43e0dcd0d4"
+    },
+    {
+      "path": "kelp/contracts/interfaces/ILRTDepositPool.sol",
+      "source": "deposit-pool",
+      "sha256": "9fc70f785e0ea596b2a63afd0fae7d45fe0da748ea00836a4380c9af4e4dcc0c"
+    },
+    {
+      "path": "kelp/contracts/interfaces/ILRTOracle.sol",
+      "source": "deposit-pool",
+      "sha256": "c6085e9c920013533dc20d8cadca9574262188af65a1cee400042669c0afc89c"
+    },
+    {
+      "path": "kelp/contracts/interfaces/ILRTUnstakingVault.sol",
+      "source": "deposit-pool",
+      "sha256": "3f06425f467327d6ed7ef011b5b6fe2a8e7b982315e7e52a7e6f35c46ae25e6b"
+    },
+    {
+      "path": "kelp/contracts/interfaces/ILRTWithdrawalManager.sol",
+      "source": "withdrawal-manager",
+      "sha256": "87b1a404f47186df625fafcc14dd424b2986a8f05d97ee938f1146a1b2434b92"
+    },
+    {
+      "path": "kelp/contracts/interfaces/INodeDelegator.sol",
+      "source": "deposit-pool",
+      "sha256": "1c70b63e32fe8bd27edfa33e84613c3e671931731941a848a7427646d4aeb655"
+    },
+    {
+      "path": "kelp/contracts/interfaces/IPriceFetcher.sol",
+      "source": "oracle",
+      "sha256": "a711d8599ad9aa51cb1343286854d5ccc687d38dde822362a035f0d31bfad756"
+    },
+    {
+      "path": "kelp/contracts/interfaces/IRSETH.sol",
+      "source": "deposit-pool",
+      "sha256": "2c8199700d6aadd732e69fc90cec0e8f8d2bd69b124db29d84779c41e5cf32d8"
+    },
+    {
+      "path": "kelp/contracts/interfaces/aave/IAToken.sol",
+      "source": "withdrawal-manager",
+      "sha256": "f1ee175c0361fba10382a0e15fc87ac83d3fcb9aeaa2aceff3c127ed62fdb0fd"
+    },
+    {
+      "path": "kelp/contracts/interfaces/aave/IPoolDataProvider.sol",
+      "source": "withdrawal-manager",
+      "sha256": "e964134cf25bc0e8ba01fb68e2b5f5630af2c7e6490c9f298742cfb39bbc9cb1"
+    },
+    {
+      "path": "kelp/contracts/interfaces/aave/IWrappedTokenGatewayV3.sol",
+      "source": "withdrawal-manager",
+      "sha256": "df422a48954d6f56d0ae7bdfd3889c4ec20691ae1767b3951ed49a7151a18e01"
+    },
+    {
+      "path": "kelp/contracts/utils/DoubleEndedQueue.sol",
+      "source": "withdrawal-manager",
+      "sha256": "d07c5b02e9c1c7ec226719759d5b5d00be6e711b13b32980acf9263e2d9d1dbc"
+    },
+    {
+      "path": "kelp/contracts/utils/LRTConfigRoleChecker.sol",
+      "source": "deposit-pool",
+      "sha256": "d76d76869659d77d23a842a62fa1ff478ed97ad256d88a0923966db760816b08"
+    },
+    {
+      "path": "kelp/contracts/utils/LRTConstants.sol",
+      "source": "deposit-pool",
+      "sha256": "5c8583285017fb0e165c6775e3856e5a5b9ce80409d6d063c2b4d92e852130d9"
+    },
+    {
+      "path": "kelp/contracts/utils/UtilLib.sol",
+      "source": "deposit-pool",
+      "sha256": "a424882a634eb368388ae9e223e5161e454fff2908d5dd47abbf42785399ea26"
+    },
+    {
+      "path": "kelp/contracts/utils/WadMath.sol",
+      "source": "oracle",
+      "sha256": "00bcd55d83b695a83a9ed2e8b8c20f90b0cf7110e3591496508bc98bdc5b863d"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/access/AccessControlUpgradeable.sol",
+      "source": "config",
+      "sha256": "02d97180d60ce6d05fe0e682b51e7d654e800ec1f847c3592f31ea8f9f2af351"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/access/IAccessControlUpgradeable.sol",
+      "source": "config",
+      "sha256": "6d3fbd4566bc123db1ee6ba2a1b79544b572df9b9cc9be360ddb3244dd07c86b"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+      "source": "deposit-pool",
+      "sha256": "a2c4e5c274a586f145d278293ae33198cd8f412ab7e6d26f2394c8949b32b24b"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/security/PausableUpgradeable.sol",
+      "source": "deposit-pool",
+      "sha256": "75f05e967778c82f77388aab6cd9523400e894de0247156935f827b3ad5830a9"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/security/ReentrancyGuardUpgradeable.sol",
+      "source": "deposit-pool",
+      "sha256": "82789e6bdc1d6b5d8348a741281ec7a1e46c602017e1e4b7ae805bd55bfed26b"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/ERC20Upgradeable.sol",
+      "source": "rseth",
+      "sha256": "41b11f70764d014fd808bcaa33aa16dbad5554263c4e7e9ef1f3359ada116a11"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/IERC20Upgradeable.sol",
+      "source": "rseth",
+      "sha256": "78a6bc84bbb417f0d8a6b12e181e0f783151774f4f0c054c5d3f920e70d69f8c"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/extensions/IERC20MetadataUpgradeable.sol",
+      "source": "rseth",
+      "sha256": "68bcca423fc72ec9625e219c9e36306c726a347e43f3711467c579bd3f6500c8"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/utils/AddressUpgradeable.sol",
+      "source": "deposit-pool",
+      "sha256": "db92fc1b515decad3a783b1422190877d2d70b907c6e36fb0998d9465aee42db"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/utils/ContextUpgradeable.sol",
+      "source": "deposit-pool",
+      "sha256": "2d3d7dc6e116cb8ebb8517208141cb3d0950b337a285f15f8476ec3df29d824e"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/utils/StringsUpgradeable.sol",
+      "source": "config",
+      "sha256": "357c8d1a0fb673fa10a884d6e27b383171ecc3eaf8dee8211de75f88ff77843d"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/utils/introspection/ERC165Upgradeable.sol",
+      "source": "config",
+      "sha256": "f8d4b0a3c1d2a05d82534328734f4b2840dc39dcd14abd9e99ac037c94cb2448"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/utils/introspection/IERC165Upgradeable.sol",
+      "source": "config",
+      "sha256": "a39bc026ad6214e9ecd526bd4a1ddf9862d80bd4a9d0d031d9bafa4c3c147c0b"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/utils/math/MathUpgradeable.sol",
+      "source": "config",
+      "sha256": "fbf7ebc0f3c2cf5aef908ecce85e69af53db4e2c6652f61c8ac1e3f416c2fa99"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/utils/math/SafeCastUpgradeable.sol",
+      "source": "deposit-pool",
+      "sha256": "647d03e70d45c15cd9aa3afc3b32de945ec024a022614e263f33bb35c557ac94"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts-upgradeable/contracts/utils/math/SignedMathUpgradeable.sol",
+      "source": "config",
+      "sha256": "4f06981f993ea4a96e078c2036b5a42e1edade38996e5180171d5fe4be2f18fe"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts/contracts/access/IAccessControl.sol",
+      "source": "deposit-pool",
+      "sha256": "d03c1257f2094da6c86efa7aa09c1c07ebd33dd31046480c5097bc2542140e45"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts/contracts/interfaces/IERC20.sol",
+      "source": "deposit-pool",
+      "sha256": "1e78c90db4e4838c0a603bfbd2bafa2c38ba997769043e2a6045ad9e73764b60"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol",
+      "source": "deposit-pool",
+      "sha256": "7ebde70853ccafcf1876900dad458f46eb9444d591d39bfc58e952e2582f5587"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts/contracts/token/ERC20/extensions/IERC20Permit.sol",
+      "source": "deposit-pool",
+      "sha256": "b7383c48331f3cc9901fc05e5d5830fcd533699a77f3ee1e756a98681bfbb2ee"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts/contracts/token/ERC20/utils/SafeERC20.sol",
+      "source": "deposit-pool",
+      "sha256": "c8309ed2c1c7edf52a23833798c94507702248debfc4ed1f645e571e3c230f8b"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts/contracts/utils/Address.sol",
+      "source": "deposit-pool",
+      "sha256": "8b85a2463eda119c2f42c34fa3d942b61aee65df381f48ed436fe8edb3a7d602"
+    },
+    {
+      "path": "kelp/lib/openzeppelin-contracts/contracts/utils/math/Math.sol",
+      "source": "deposit-pool",
+      "sha256": "85a2caf3bd06579fb55236398c1321e15fd524a8fe140dff748c0f73d7a52345"
+    }
+  ]
+}

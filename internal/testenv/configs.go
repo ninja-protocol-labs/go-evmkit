@@ -175,6 +175,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -391,6 +398,13 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
+					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -614,6 +628,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -831,6 +852,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1024,6 +1052,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1216,6 +1251,13 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
+					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1531,6 +1573,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "0x036676389e48133B63a802f8635AD39E752D375D",
+						WithdrawalManager: "0x62De59c08eB5dAE4b7E6F7a8cAd3006d6965ec16",
+						Oracle:            "0x349A73444b1a310BAe67ef67973022020d70020d",
+						Config:            "0x947Cb49334e6571ccBFEF1f1f1178d8469D65ec7",
+						RSETH:             "0xA1290d69c65A6Fe4DF752f95823fae25cB99e5A7",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1724,6 +1773,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "0x393D0B87Ed38fc779FD9611144aE649BA6082109",
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1916,6 +1972,13 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
+					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2127,6 +2190,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2319,6 +2389,13 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
+					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2513,6 +2590,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2705,6 +2789,13 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
+					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2904,6 +2995,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -3085,6 +3183,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3265,6 +3370,13 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
+					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3474,6 +3586,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3655,6 +3774,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3835,6 +3961,13 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
+					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4034,6 +4167,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4215,6 +4355,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4395,6 +4542,13 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
+					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4592,6 +4746,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4772,6 +4933,13 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
+					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4954,6 +5122,13 @@ var configs = map[NetworkType]map[Network]Config{
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
 					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -5134,6 +5309,13 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Kinetiq: KinetiqAddressBook{
 						StakingManager: "", // Not supported
+					},
+					Kelp: KelpAddressBook{
+						DepositPool:       "", // Not supported
+						WithdrawalManager: "", // Not supported
+						Oracle:            "", // Not supported
+						Config:            "", // Not supported
+						RSETH:             "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
