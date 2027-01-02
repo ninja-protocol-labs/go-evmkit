@@ -14,7 +14,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-// Function signatures from StakedUSDeV2 beyond ERC-4626.
+// Function signatures StakedUSDeV2 and StakedENA share beyond ERC-4626.
 var (
 	cooldownAssetsFn            = abi.NewFunction("cooldownAssets", abi.NewTypes(abi.Uint256), abi.NewTypes(abi.Uint256))
 	cooldownSharesFn            = abi.NewFunction("cooldownShares", abi.NewTypes(abi.Uint256), abi.NewTypes(abi.Uint256))
@@ -28,7 +28,7 @@ var (
 	lastDistributionTimestampFn = abi.NewFunction("lastDistributionTimestamp", nil, abi.NewTypes(abi.Uint256))
 )
 
-// Event signatures from IStakedUSDe and IStakedUSDeCooldown.
+// Event signatures from IStakedUSDe and IStakedUSDeCooldown, which StakedENA also declares.
 var (
 	rewardsReceivedEvent = abi.NewEvent("RewardsReceived", []abi.EventParam{
 		{Type: abi.Uint256},
@@ -39,7 +39,7 @@ var (
 	}, false)
 )
 
-// Custom errors from IStakedUSDe and IStakedUSDeCooldown.
+// Custom errors from IStakedUSDe and IStakedUSDeCooldown, which StakedENA also declares.
 var (
 	errInvalidAmount           = abi.NewError("InvalidAmount", nil)
 	errInvalidToken            = abi.NewError("InvalidToken", nil)
@@ -53,7 +53,7 @@ var (
 	errInvalidCooldown         = abi.NewError("InvalidCooldown", nil)
 )
 
-// Sentinels for the StakedUSDeV2 custom errors, matched with errors.Is after MapRevertError.
+// Sentinels for the StakedUSDeV2 and StakedENA custom errors, matched with errors.Is after MapRevertError.
 var (
 	ErrInvalidAmount           = errors.New("invalid amount")
 	ErrInvalidToken            = errors.New("invalid token")
@@ -129,7 +129,7 @@ func EncodeCooldownShares(shares *big.Int) ([]byte, error) {
 	return data, nil
 }
 
-// DecodeCooldownShares decodes the return data of cooldownShares: the USDe moved into the silo.
+// DecodeCooldownShares decodes the return data of cooldownShares: the assets moved into the silo.
 func DecodeCooldownShares(data []byte) (*big.Int, error) {
 	out, err := cooldownSharesFn.DecodeSingleReturn[*big.Int](data)
 	if err != nil {
@@ -206,7 +206,7 @@ func EncodeSilo() []byte {
 	return siloFn.SelectorBytes()
 }
 
-// DecodeSilo decodes the return data of silo: the USDeSilo holding cooled-down USDe.
+// DecodeSilo decodes the return data of silo: the silo holding the cooled-down asset.
 func DecodeSilo(data []byte) (*types.Address, error) {
 	out, err := siloFn.DecodeSingleReturn[*types.Address](data)
 	if err != nil {
@@ -257,7 +257,7 @@ func DecodeLastDistributionTimestamp(data []byte) (*big.Int, error) {
 	return out, nil
 }
 
-// DecodeError maps a StakedUSDeV2 custom error or an OpenZeppelin 4.9 ERC4626, ERC20 or ERC20Permit reason to its sentinel, else ErrUnknown with the reason or raw data.
+// DecodeError maps a StakedUSDeV2 or StakedENA custom error or an OpenZeppelin 4.9 ERC4626, ERC20 or ERC20Permit reason to its sentinel, else ErrUnknown with the reason or raw data.
 func DecodeError(data []byte) error {
 	if len(data) >= 4 {
 		if sentinel, ok := revertErrors[abi.Selector(data[:4])]; ok {

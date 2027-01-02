@@ -10,24 +10,24 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-func TestStakedUSDeRequestValidate(t *testing.T) {
+func TestStakedVaultRequestValidate(t *testing.T) {
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
 
-	require.Equal(t, &StakedUSDeRequest{Contract: susde}, NewStakedUSDeRequest(susde))
+	require.Equal(t, &StakedVaultRequest{Contract: susde}, NewStakedVaultRequest(susde))
 
 	for _, tc := range []struct {
-		req  *StakedUSDeRequest
+		req  *StakedVaultRequest
 		want string
 	}{
 		{nil, "invalid request: request is nil"},
-		{&StakedUSDeRequest{}, "invalid request: contract is nil"},
+		{&StakedVaultRequest{}, "invalid request: contract is nil"},
 	} {
 		err := tc.req.Validate()
 		require.ErrorIs(t, err, bind.ErrInvalidRequest)
 		require.EqualError(t, err, tc.want)
 	}
 
-	require.NoError(t, NewStakedUSDeRequest(susde).Validate())
+	require.NoError(t, NewStakedVaultRequest(susde).Validate())
 }
 
 func TestCooldownsRequestValidate(t *testing.T) {
@@ -127,7 +127,7 @@ func TestUnstakeRequestValidate(t *testing.T) {
 	require.NoError(t, NewUnstakeRequest(susde, types.ZeroAddress()).Validate())
 }
 
-func TestNewStakedUSDeResults(t *testing.T) {
+func TestNewStakedVaultResults(t *testing.T) {
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
 
 	require.Equal(t, &UserCooldown{CooldownEnd: big.NewInt(1), UnderlyingAmount: big.NewInt(2)}, NewUserCooldown(big.NewInt(1), big.NewInt(2)))

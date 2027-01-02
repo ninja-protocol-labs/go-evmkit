@@ -9,18 +9,18 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/core/types"
 )
 
-// StakedUSDeRequest is the input of the StakedUSDe getters without arguments on Contract.
-type StakedUSDeRequest struct {
+// StakedVaultRequest is the input of the StakedVaultReader getters without arguments on Contract.
+type StakedVaultRequest struct {
 	Contract *types.Address
 }
 
-func NewStakedUSDeRequest(contract *types.Address) *StakedUSDeRequest {
-	return &StakedUSDeRequest{
+func NewStakedVaultRequest(contract *types.Address) *StakedVaultRequest {
+	return &StakedVaultRequest{
 		Contract: contract,
 	}
 }
 
-func (r *StakedUSDeRequest) Validate() error {
+func (r *StakedVaultRequest) Validate() error {
 	if r == nil {
 		return fmt.Errorf("%w: request is nil", bind.ErrInvalidRequest)
 	}
@@ -61,7 +61,7 @@ func (r *CooldownsRequest) Validate() error {
 	return nil
 }
 
-// CooldownAssetsRequest is cooldownAssets(Assets)'s input on Contract, burning the caller's shares worth Assets USDe into its cooldown.
+// CooldownAssetsRequest is cooldownAssets(Assets)'s input on Contract, burning the caller's shares worth Assets into its cooldown.
 type CooldownAssetsRequest struct {
 	Contract *types.Address
 	Assets   *big.Int
@@ -98,7 +98,7 @@ func (r *CooldownAssetsRequest) Validate() error {
 	return nil
 }
 
-// CooldownSharesRequest is cooldownShares(Shares)'s input on Contract, burning Shares of the caller's sUSDe into its cooldown.
+// CooldownSharesRequest is cooldownShares(Shares)'s input on Contract, burning Shares of the caller's vault shares into its cooldown.
 type CooldownSharesRequest struct {
 	Contract *types.Address
 	Shares   *big.Int
@@ -168,7 +168,7 @@ func (r *UnstakeRequest) Validate() error {
 	return nil
 }
 
-// UserCooldown mirrors UserCooldown: the Unix second CooldownEnd after which unstake pays UnderlyingAmount USDe, both zero without a cooldown.
+// UserCooldown mirrors UserCooldown: the Unix second CooldownEnd after which unstake pays UnderlyingAmount of the asset, both zero without a cooldown.
 type UserCooldown struct {
 	CooldownEnd      *big.Int
 	UnderlyingAmount *big.Int
@@ -181,7 +181,7 @@ func NewUserCooldown(cooldownEnd, underlyingAmount *big.Int) *UserCooldown {
 	}
 }
 
-// RewardsReceivedEvent mirrors RewardsReceived(amount), emitted when the rewarder adds Amount USDe that vests over 8 hours.
+// RewardsReceivedEvent mirrors RewardsReceived(amount), emitted when the rewarder adds Amount of the asset that vests over the vault's vesting period.
 type RewardsReceivedEvent struct {
 	Contract *types.Address
 	Amount   *big.Int

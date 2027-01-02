@@ -12,17 +12,17 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 )
 
-var _ IStakedUSDeReader = (*StakedUSDeReader)(nil)
+var _ IStakedVaultReader = (*StakedVaultReader)(nil)
 
-// IStakedUSDeReader is the sUSDe read surface beyond ERC-4626, plus simulations of its deposits, withdrawals and cooldowns with Ethena error mapping.
-type IStakedUSDeReader interface {
-	Silo(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*types.Address, error)
-	CooldownDuration(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*big.Int, error)
-	MaxCooldownDuration(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*big.Int, error)
+// IStakedVaultReader is the read surface StakedUSDeV2 and StakedENA share beyond ERC-4626, plus simulations of their deposits, withdrawals and cooldowns with Ethena error mapping.
+type IStakedVaultReader interface {
+	Silo(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*types.Address, error)
+	CooldownDuration(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*big.Int, error)
+	MaxCooldownDuration(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*big.Int, error)
 	Cooldowns(ctx context.Context, opts *bind.CallOptions, req *CooldownsRequest) (*UserCooldown, error)
-	GetUnvestedAmount(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*big.Int, error)
-	VestingAmount(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*big.Int, error)
-	LastDistributionTimestamp(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*big.Int, error)
+	GetUnvestedAmount(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*big.Int, error)
+	VestingAmount(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*big.Int, error)
+	LastDistributionTimestamp(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*big.Int, error)
 	CallDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error)
 	CallMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error)
 	CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error)
@@ -32,20 +32,20 @@ type IStakedUSDeReader interface {
 	CallUnstake(ctx context.Context, opts *bind.CallOptions, req *UnstakeRequest) error
 }
 
-// StakedUSDeReader implements IStakedUSDeReader over a Client.
-type StakedUSDeReader struct {
+// StakedVaultReader implements IStakedVaultReader over a Client for sUSDe and sENA.
+type StakedVaultReader struct {
 	c rpc.Client
 }
 
-// NewStakedUSDeReader returns a StakedUSDeReader calling contracts via c.
-func NewStakedUSDeReader(c rpc.Client) *StakedUSDeReader {
-	return &StakedUSDeReader{
+// NewStakedVaultReader returns a StakedVaultReader calling contracts via c.
+func NewStakedVaultReader(c rpc.Client) *StakedVaultReader {
+	return &StakedVaultReader{
 		c: c,
 	}
 }
 
-// Silo returns the USDeSilo that holds cooled-down USDe until unstake.
-func (r *StakedUSDeReader) Silo(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*types.Address, error) {
+// Silo returns the silo that holds the cooled-down asset until unstake.
+func (r *StakedVaultReader) Silo(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*types.Address, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: silo: %w", err)
 	}
@@ -64,7 +64,7 @@ func (r *StakedUSDeReader) Silo(ctx context.Context, opts *bind.CallOptions, req
 }
 
 // CooldownDuration returns the cooldown in seconds: zero opens withdraw and redeem and closes the cooldowns, nonzero the reverse; read it at the block you send.
-func (r *StakedUSDeReader) CooldownDuration(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*big.Int, error) {
+func (r *StakedVaultReader) CooldownDuration(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: cooldownDuration: %w", err)
 	}
@@ -83,7 +83,7 @@ func (r *StakedUSDeReader) CooldownDuration(ctx context.Context, opts *bind.Call
 }
 
 // MaxCooldownDuration returns the longest cooldown in seconds the admin can set.
-func (r *StakedUSDeReader) MaxCooldownDuration(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*big.Int, error) {
+func (r *StakedVaultReader) MaxCooldownDuration(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: maxCooldownDuration: %w", err)
 	}
@@ -102,7 +102,7 @@ func (r *StakedUSDeReader) MaxCooldownDuration(ctx context.Context, opts *bind.C
 }
 
 // Cooldowns returns req.User's pending cooldown, which unstake pays once the block time reaches CooldownEnd or the cooldown duration is zero.
-func (r *StakedUSDeReader) Cooldowns(ctx context.Context, opts *bind.CallOptions, req *CooldownsRequest) (*UserCooldown, error) {
+func (r *StakedVaultReader) Cooldowns(ctx context.Context, opts *bind.CallOptions, req *CooldownsRequest) (*UserCooldown, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: cooldowns: %w", err)
 	}
@@ -125,8 +125,8 @@ func (r *StakedUSDeReader) Cooldowns(ctx context.Context, opts *bind.CallOptions
 	return out, nil
 }
 
-// GetUnvestedAmount returns the reward USDe the vault holds but has not vested into totalAssets yet.
-func (r *StakedUSDeReader) GetUnvestedAmount(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*big.Int, error) {
+// GetUnvestedAmount returns the reward asset the vault holds but has not vested into totalAssets yet.
+func (r *StakedVaultReader) GetUnvestedAmount(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: getUnvestedAmount: %w", err)
 	}
@@ -144,8 +144,8 @@ func (r *StakedUSDeReader) GetUnvestedAmount(ctx context.Context, opts *bind.Cal
 	return out, nil
 }
 
-// VestingAmount returns the USDe the last reward started vesting, including what was still unvested then.
-func (r *StakedUSDeReader) VestingAmount(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*big.Int, error) {
+// VestingAmount returns the asset amount the last reward started vesting, including what was still unvested then.
+func (r *StakedVaultReader) VestingAmount(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: vestingAmount: %w", err)
 	}
@@ -164,7 +164,7 @@ func (r *StakedUSDeReader) VestingAmount(ctx context.Context, opts *bind.CallOpt
 }
 
 // LastDistributionTimestamp returns the Unix second the last reward started its 8-hour vesting.
-func (r *StakedUSDeReader) LastDistributionTimestamp(ctx context.Context, opts *bind.CallOptions, req *StakedUSDeRequest) (*big.Int, error) {
+func (r *StakedVaultReader) LastDistributionTimestamp(ctx context.Context, opts *bind.CallOptions, req *StakedVaultRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: lastDistributionTimestamp: %w", err)
 	}
@@ -182,14 +182,14 @@ func (r *StakedUSDeReader) LastDistributionTimestamp(ctx context.Context, opts *
 	return out, nil
 }
 
-// CallDeposit simulates deposit on req.Contract from opts.From, which is required and pays the USDe, returning the shares it would mint.
-func (r *StakedUSDeReader) CallDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error) {
+// CallDeposit simulates deposit on req.Contract from opts.From, which is required and pays the asset, returning the shares it would mint.
+func (r *StakedVaultReader) CallDeposit(ctx context.Context, opts *bind.CallOptions, req *erc4626.DepositRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: callDeposit: %w", err)
 	}
 
 	if opts == nil || opts.From == nil || opts.From.IsZero() {
-		return nil, fmt.Errorf("ethena: callDeposit: %w: opts.From is unset, and the vault would pull the USDe from the zero address", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("ethena: callDeposit: %w: opts.From is unset, and the vault would pull the asset from the zero address", bind.ErrInvalidRequest)
 	}
 
 	if !ops.BigIsZero(opts.Value) {
@@ -214,14 +214,14 @@ func (r *StakedUSDeReader) CallDeposit(ctx context.Context, opts *bind.CallOptio
 	return out, nil
 }
 
-// CallMint simulates mint on req.Contract from opts.From, which is required and pays the USDe, returning the USDe it would pull.
-func (r *StakedUSDeReader) CallMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error) {
+// CallMint simulates mint on req.Contract from opts.From, which is required and pays the asset, returning the assets it would pull.
+func (r *StakedVaultReader) CallMint(ctx context.Context, opts *bind.CallOptions, req *erc4626.MintRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: callMint: %w", err)
 	}
 
 	if opts == nil || opts.From == nil || opts.From.IsZero() {
-		return nil, fmt.Errorf("ethena: callMint: %w: opts.From is unset, and the vault would pull the USDe from the zero address", bind.ErrInvalidRequest)
+		return nil, fmt.Errorf("ethena: callMint: %w: opts.From is unset, and the vault would pull the asset from the zero address", bind.ErrInvalidRequest)
 	}
 
 	if !ops.BigIsZero(opts.Value) {
@@ -247,7 +247,7 @@ func (r *StakedUSDeReader) CallMint(ctx context.Context, opts *bind.CallOptions,
 }
 
 // CallWithdraw simulates withdraw on req.Contract from opts.From, which is required and must be req.Owner or hold its allowance, returning the shares it would burn; it reverts with ErrOperationNotAllowed while a cooldown duration is set.
-func (r *StakedUSDeReader) CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error) {
+func (r *StakedVaultReader) CallWithdraw(ctx context.Context, opts *bind.CallOptions, req *erc4626.WithdrawRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: callWithdraw: %w", err)
 	}
@@ -278,8 +278,8 @@ func (r *StakedUSDeReader) CallWithdraw(ctx context.Context, opts *bind.CallOpti
 	return out, nil
 }
 
-// CallRedeem simulates redeem on req.Contract from opts.From, which is required and must be req.Owner or hold its allowance, returning the USDe it would pay; it reverts with ErrOperationNotAllowed while a cooldown duration is set.
-func (r *StakedUSDeReader) CallRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest) (*big.Int, error) {
+// CallRedeem simulates redeem on req.Contract from opts.From, which is required and must be req.Owner or hold its allowance, returning the assets it would pay; it reverts with ErrOperationNotAllowed while a cooldown duration is set.
+func (r *StakedVaultReader) CallRedeem(ctx context.Context, opts *bind.CallOptions, req *erc4626.RedeemRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: callRedeem: %w", err)
 	}
@@ -311,7 +311,7 @@ func (r *StakedUSDeReader) CallRedeem(ctx context.Context, opts *bind.CallOption
 }
 
 // CallCooldownAssets simulates cooldownAssets on req.Contract from opts.From, which is required and owns the shares, returning the shares it would burn; it reverts with ErrOperationNotAllowed while the cooldown duration is zero.
-func (r *StakedUSDeReader) CallCooldownAssets(ctx context.Context, opts *bind.CallOptions, req *CooldownAssetsRequest) (*big.Int, error) {
+func (r *StakedVaultReader) CallCooldownAssets(ctx context.Context, opts *bind.CallOptions, req *CooldownAssetsRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: callCooldownAssets: %w", err)
 	}
@@ -342,8 +342,8 @@ func (r *StakedUSDeReader) CallCooldownAssets(ctx context.Context, opts *bind.Ca
 	return out, nil
 }
 
-// CallCooldownShares simulates cooldownShares on req.Contract from opts.From, which is required and owns the shares, returning the USDe it would move into the cooldown; it reverts with ErrOperationNotAllowed while the cooldown duration is zero.
-func (r *StakedUSDeReader) CallCooldownShares(ctx context.Context, opts *bind.CallOptions, req *CooldownSharesRequest) (*big.Int, error) {
+// CallCooldownShares simulates cooldownShares on req.Contract from opts.From, which is required and owns the shares, returning the assets it would move into the cooldown; it reverts with ErrOperationNotAllowed while the cooldown duration is zero.
+func (r *StakedVaultReader) CallCooldownShares(ctx context.Context, opts *bind.CallOptions, req *CooldownSharesRequest) (*big.Int, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: callCooldownShares: %w", err)
 	}
@@ -375,7 +375,7 @@ func (r *StakedUSDeReader) CallCooldownShares(ctx context.Context, opts *bind.Ca
 }
 
 // CallUnstake simulates unstake on req.Contract from opts.From, which is required and owns the cooldown, returning nil when it would pay out; read Cooldowns for the amount.
-func (r *StakedUSDeReader) CallUnstake(ctx context.Context, opts *bind.CallOptions, req *UnstakeRequest) error {
+func (r *StakedVaultReader) CallUnstake(ctx context.Context, opts *bind.CallOptions, req *UnstakeRequest) error {
 	if err := req.Validate(); err != nil {
 		return fmt.Errorf("ethena: callUnstake: %w", err)
 	}
