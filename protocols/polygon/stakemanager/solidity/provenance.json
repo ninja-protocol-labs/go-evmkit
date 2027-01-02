@@ -1,0 +1,369 @@
+{
+  "sources": [
+    {
+      "name": "stakemanager",
+      "chainId": 1,
+      "address": "0x1D9eE26F794676acF56baC9A479F766403D0f5cC",
+      "match": "exact_match",
+      "root": "sources",
+      "path": "stakemanager",
+      "profile": "pos-contracts",
+      "note": "GPL-3.0 (0xPolygon/pos-contracts, files identical to commit 7acd372c1d712e3b5a45281986338146819b8e04, the 2026-11-06 merge of PR #76), MIT (the bundled OpenZeppelin 2.x copies under contracts/common/oz); the StakeManager implementation behind proxy 0x5e3Ef299fDDf15eAa0432E6e66473ace8c13D908 on Ethereum and 0x4AE8f648B1Ec892B6cc68C89cc088583964d08bE on Sepolia, both at this address; rebuilt runtime matches both exactly, metadata hash included, when compiled with the contracts/... source keys and the Sourcify settings, whose remappings (eth-gas-reporter, forge-std, hardhat) no import uses"
+    },
+    {
+      "name": "validatorshare",
+      "chainId": 1,
+      "address": "0xBe63B977ABBAA99fC0243e208340c530Dd4ee9E8",
+      "match": "exact_match",
+      "root": "sources",
+      "path": "validatorshare",
+      "profile": "pos-contracts",
+      "note": "GPL-3.0 (0xPolygon/pos-contracts, files identical to commit e2b3620b92ec2db288ae18142351bb07c61e1611, the 2026-06-09 merge of PR #51, an older tree than the StakeManager one, so Registry.sol, StakingInfo.sol and IStakeManager.sol differ between the two), MIT (the bundled OpenZeppelin 2.x copies); the ValidatorShare implementation every validator proxy points at, 0xBe63B977ABBAA99fC0243e208340c530Dd4ee9E8 on Ethereum and 0x5381f80451005c4CC77DB562325Cc65Bf45B7829 on Sepolia; rebuilt runtime matches both exactly, metadata hash included, with the contracts/... source keys and the Sourcify settings (remappings eth-gas-reporter, forge-std, hardhat, @ensdomains, openzeppelin-solidity, solidity-rlp, none used)"
+    }
+  ],
+  "compiler": {
+    "remappings": [],
+    "profiles": [
+      {
+        "name": "pos-contracts",
+        "solc": "0.5.17",
+        "evm": "istanbul",
+        "optimizerRuns": 200,
+        "viaIR": false,
+        "bytecodeHash": "ipfs"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "stakemanager/contracts/common/Registry.sol",
+      "source": "stakemanager",
+      "sha256": "024b1402d8e60c427f02df57aaa2fff9949c09af87c7f17b3391f0b5f21b4ee8"
+    },
+    {
+      "path": "stakemanager/contracts/common/governance/Governable.sol",
+      "source": "stakemanager",
+      "sha256": "5857e5d737041cc6c4257eb0c0f071e714e8ff93655dcb7e64328c5b4b348dd7"
+    },
+    {
+      "path": "stakemanager/contracts/common/governance/GovernableLegacy.sol",
+      "source": "stakemanager",
+      "sha256": "22ff01309ea9a131cf10602d18086809727a9d40cdc55e6eab71a111aeb862f1"
+    },
+    {
+      "path": "stakemanager/contracts/common/governance/IGovernance.sol",
+      "source": "stakemanager",
+      "sha256": "717e6cdc2ecca90b46379c80d5d7a7d36b3bc4ca11ef7e111621e9c6772e7516"
+    },
+    {
+      "path": "stakemanager/contracts/common/lib/ECVerify.sol",
+      "source": "stakemanager",
+      "sha256": "fb79f341f686e3ec30daa408bb6cf24d87a1bab3fe2069f3aa0e53f03ffb403b"
+    },
+    {
+      "path": "stakemanager/contracts/common/lib/Merkle.sol",
+      "source": "stakemanager",
+      "sha256": "6fedb2bf0a65ad04832f21fe59919a0f7e5da5fa5a5713d28cae3941a6236135"
+    },
+    {
+      "path": "stakemanager/contracts/common/misc/DelegateProxy.sol",
+      "source": "stakemanager",
+      "sha256": "8da53567d9a0f2cf54a9406560bce06992b5ae567e6e6b0b975f31a0042b46df"
+    },
+    {
+      "path": "stakemanager/contracts/common/misc/DelegateProxyForwarder.sol",
+      "source": "stakemanager",
+      "sha256": "af195232c071f2407a9b8290183f2d7528c6fbc0139473780224cc269f9316f8"
+    },
+    {
+      "path": "stakemanager/contracts/common/misc/ERCProxy.sol",
+      "source": "stakemanager",
+      "sha256": "f246f92eaf88df75df34f04c7934a3f8b97a5c7a5eb74f03743f3606745420ca"
+    },
+    {
+      "path": "stakemanager/contracts/common/misc/IERC20Permit.sol",
+      "source": "stakemanager",
+      "sha256": "d5a19a3a2c987440b36a620311051a8d844d3c2c45b85a516c98df67d83b60e6"
+    },
+    {
+      "path": "stakemanager/contracts/common/misc/IPolygonMigration.sol",
+      "source": "stakemanager",
+      "sha256": "d4fa2ed89d7185dfbd42e7f4d9fc7d422611a9ef7e2c3166dc244a35a08e9aef"
+    },
+    {
+      "path": "stakemanager/contracts/common/misc/UpgradableProxy.sol",
+      "source": "stakemanager",
+      "sha256": "3d480a1213f73fa029211218a826f8938deca24bd0a087ed2e00db1b0981e2c4"
+    },
+    {
+      "path": "stakemanager/contracts/common/mixin/GovernanceLockable.sol",
+      "source": "stakemanager",
+      "sha256": "e3c7db3abcf2cf81ca596e905e8b03df80cfffb2590982db8635f24db6c6112d"
+    },
+    {
+      "path": "stakemanager/contracts/common/mixin/Initializable.sol",
+      "source": "stakemanager",
+      "sha256": "430a343824e33f9ad209350267c348a40f12bb616c901459bff890d5b59431f1"
+    },
+    {
+      "path": "stakemanager/contracts/common/mixin/InitializableVersioned.sol",
+      "source": "stakemanager",
+      "sha256": "35893cfd916e84941c91cb4955331c1b31082fa38710c644b0fd218ff7684bd5"
+    },
+    {
+      "path": "stakemanager/contracts/common/mixin/Lockable.sol",
+      "source": "stakemanager",
+      "sha256": "2afe3b0e78fa199dafa7cca0ee71ad6a91488f803f87ec6f4d474dcacdf04ed8"
+    },
+    {
+      "path": "stakemanager/contracts/common/mixin/OwnableLockable.sol",
+      "source": "stakemanager",
+      "sha256": "ab5941c59d9b1e6ac74bf983bf44174c2cbd436411bed28c3b7aa900ddeb9a8f"
+    },
+    {
+      "path": "stakemanager/contracts/common/mixin/RootChainable.sol",
+      "source": "stakemanager",
+      "sha256": "9853ab7fc9f75ea2c260a75b16beff4c1251237c75d33766968864a3936869d5"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/drafts/Counters.sol",
+      "source": "stakemanager",
+      "sha256": "1ca6be51e05a46b13c44ee393fddfd79e8eaac0a4f1483ddcec009829cc855ed"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/introspection/ERC165.sol",
+      "source": "stakemanager",
+      "sha256": "93eec38a42e1ac39b8be89366d8815a3c7cc7da1caa2f0dcd71b000548a14fe5"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/introspection/IERC165.sol",
+      "source": "stakemanager",
+      "sha256": "03f3aec5e6361d247c24799c9d2712a97f8566f4382740052db5b3e6dc1567ed"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/math/Math.sol",
+      "source": "stakemanager",
+      "sha256": "1e3b3eba9d25ce297950b4a4d6c09277e1e0ffd76cc958825aeaee8bcd74b5af"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/math/SafeMath.sol",
+      "source": "stakemanager",
+      "sha256": "a017a3139597ae9c2393492b8839f0e29135e440b6568477c12bde1598b6e1e3"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/ownership/Ownable.sol",
+      "source": "stakemanager",
+      "sha256": "a9d3063b7541f871c02bc90ffc64e2597fa17ac54358b2045a7554397ab3eda4"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/token/ERC20/ERC20.sol",
+      "source": "stakemanager",
+      "sha256": "75240dc211ff9af0f62205faa36104bee8bb6ff36d1fe0feac42cf847b2bf7db"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/token/ERC20/IERC20.sol",
+      "source": "stakemanager",
+      "sha256": "5c4e8b86da2ec9eb258972a7740a2707a7980fd4edd43a377e0cae0df6bc46ca"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/token/ERC721/ERC721.sol",
+      "source": "stakemanager",
+      "sha256": "28aa638dc79b37051d89c5f0eb575e042ea3b100222cabafd1c84fb5ac5c1b26"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/token/ERC721/ERC721Enumerable.sol",
+      "source": "stakemanager",
+      "sha256": "c13800b799e608fa956a5fd0a4d2b8cb5d1edb2342e50419afa87c925439f1d3"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/token/ERC721/ERC721Full.sol",
+      "source": "stakemanager",
+      "sha256": "0005dbfae69134dd50b4623d2e7dc9882fd7bf6ab84539879d01c0d158826564"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/token/ERC721/ERC721Metadata.sol",
+      "source": "stakemanager",
+      "sha256": "07293cfaadfa0d387142f7e65c25433b63c2068db62f41f5aa6a373dc9e02063"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/token/ERC721/IERC721.sol",
+      "source": "stakemanager",
+      "sha256": "309125c82b77033795f57a0f4453a67fd4dcbb9b96ce4acb8b95fb04d1e5e95e"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/token/ERC721/IERC721Enumerable.sol",
+      "source": "stakemanager",
+      "sha256": "b6f39a1e1ab581f27c890ecf79299d14128c18535591adb3d93e7ef09ec60db6"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/token/ERC721/IERC721Metadata.sol",
+      "source": "stakemanager",
+      "sha256": "efda5dc52377d43fa743d66c5633df72ac242928d42e7b184b513928bd4fdd6d"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/token/ERC721/IERC721Receiver.sol",
+      "source": "stakemanager",
+      "sha256": "0b8880c627ff14b23519a858f50414c3403d271258ef810f1a2dd9742d0f4a07"
+    },
+    {
+      "path": "stakemanager/contracts/common/oz/utils/Address.sol",
+      "source": "stakemanager",
+      "sha256": "4f767a8cb07502039f1efcc6733a069bbe7e2e9527a70c3725a439828af4d4b6"
+    },
+    {
+      "path": "stakemanager/contracts/root/withdrawManager/IWithdrawManager.sol",
+      "source": "stakemanager",
+      "sha256": "77a5a9e2254a598ec0e594b302ecdfd483ff1af53ebc150774577cc67c59abb9"
+    },
+    {
+      "path": "stakemanager/contracts/staking/EventsHub.sol",
+      "source": "stakemanager",
+      "sha256": "70e9f8c03d8d9bfc71ddcd2d35dedd44128d2b68ed1cd82fff2c6d4c1cb07420"
+    },
+    {
+      "path": "stakemanager/contracts/staking/StakingInfo.sol",
+      "source": "stakemanager",
+      "sha256": "5b65a53c4450cc085fb40352cb33bf774d12e836f11ff8366ee9094d523d4ab8"
+    },
+    {
+      "path": "stakemanager/contracts/staking/stakeManager/IStakeManager.sol",
+      "source": "stakemanager",
+      "sha256": "7bc72b0e1c0ece8a0b42f8ce22539f222a8191bb478aead62482f57bc86ab080"
+    },
+    {
+      "path": "stakemanager/contracts/staking/stakeManager/IValidatorPass.sol",
+      "source": "stakemanager",
+      "sha256": "c19fa68b15d9e22d44c27579ea925b2f35e59d494d2a5dd5c4058b67200f51aa"
+    },
+    {
+      "path": "stakemanager/contracts/staking/stakeManager/StakeManager.sol",
+      "source": "stakemanager",
+      "sha256": "6c1b4e9ed5e2adece3c79c34a381e4b5a8344ffdd22f20405986c10d27723406"
+    },
+    {
+      "path": "stakemanager/contracts/staking/stakeManager/StakeManagerStorage.sol",
+      "source": "stakemanager",
+      "sha256": "1c28598eba379e1b6fcc91607d84d9a8673f3d13752537d7625d007f5ed6787f"
+    },
+    {
+      "path": "stakemanager/contracts/staking/stakeManager/StakeManagerStorageExtension.sol",
+      "source": "stakemanager",
+      "sha256": "6597f5111291e9df527b040fffbdbf6cbffc7415eea1487c4f0f7e1c169aed67"
+    },
+    {
+      "path": "stakemanager/contracts/staking/stakeManager/StakingNFT.sol",
+      "source": "stakemanager",
+      "sha256": "704060b2de2219319db0c39f0a63684e93965bdc13aac8b6aa937aca3ece7cfd"
+    },
+    {
+      "path": "stakemanager/contracts/staking/validatorShare/IValidatorShare.sol",
+      "source": "stakemanager",
+      "sha256": "ce98eed03defe5541804a36252e9a3d82f59fb9875f21ad67fa1b563e4bd1102"
+    },
+    {
+      "path": "stakemanager/contracts/staking/validatorShare/ValidatorShare.sol",
+      "source": "stakemanager",
+      "sha256": "9bf591bf4f2973acc615b40253682b3b84816aa5b0a80831e4273fcf028c8f48"
+    },
+    {
+      "path": "stakemanager/contracts/staking/validatorShare/ValidatorShareFactory.sol",
+      "source": "stakemanager",
+      "sha256": "59e53cf966418bd173c34c1b5c87cc7676031d26f94c80809553f7e04d2319a7"
+    },
+    {
+      "path": "stakemanager/contracts/staking/validatorShare/ValidatorShareProxy.sol",
+      "source": "stakemanager",
+      "sha256": "e2e764b6ab3e2cf3d72e15973e1e6d323c50c9a1e505e3c825ea0d0bc7cfeb5a"
+    },
+    {
+      "path": "validatorshare/contracts/common/Registry.sol",
+      "source": "validatorshare",
+      "sha256": "d95dc75f4e238045f342d4864e01fa2af7d50f8df3451999a09ef2813e6e93e7"
+    },
+    {
+      "path": "validatorshare/contracts/common/governance/Governable.sol",
+      "source": "validatorshare",
+      "sha256": "5857e5d737041cc6c4257eb0c0f071e714e8ff93655dcb7e64328c5b4b348dd7"
+    },
+    {
+      "path": "validatorshare/contracts/common/governance/IGovernance.sol",
+      "source": "validatorshare",
+      "sha256": "717e6cdc2ecca90b46379c80d5d7a7d36b3bc4ca11ef7e111621e9c6772e7516"
+    },
+    {
+      "path": "validatorshare/contracts/common/lib/ECVerify.sol",
+      "source": "validatorshare",
+      "sha256": "fb79f341f686e3ec30daa408bb6cf24d87a1bab3fe2069f3aa0e53f03ffb403b"
+    },
+    {
+      "path": "validatorshare/contracts/common/misc/IERC20Permit.sol",
+      "source": "validatorshare",
+      "sha256": "d5a19a3a2c987440b36a620311051a8d844d3c2c45b85a516c98df67d83b60e6"
+    },
+    {
+      "path": "validatorshare/contracts/common/mixin/Initializable.sol",
+      "source": "validatorshare",
+      "sha256": "430a343824e33f9ad209350267c348a40f12bb616c901459bff890d5b59431f1"
+    },
+    {
+      "path": "validatorshare/contracts/common/mixin/Lockable.sol",
+      "source": "validatorshare",
+      "sha256": "2afe3b0e78fa199dafa7cca0ee71ad6a91488f803f87ec6f4d474dcacdf04ed8"
+    },
+    {
+      "path": "validatorshare/contracts/common/mixin/OwnableLockable.sol",
+      "source": "validatorshare",
+      "sha256": "ab5941c59d9b1e6ac74bf983bf44174c2cbd436411bed28c3b7aa900ddeb9a8f"
+    },
+    {
+      "path": "validatorshare/contracts/common/oz/math/SafeMath.sol",
+      "source": "validatorshare",
+      "sha256": "a017a3139597ae9c2393492b8839f0e29135e440b6568477c12bde1598b6e1e3"
+    },
+    {
+      "path": "validatorshare/contracts/common/oz/ownership/Ownable.sol",
+      "source": "validatorshare",
+      "sha256": "a9d3063b7541f871c02bc90ffc64e2597fa17ac54358b2045a7554397ab3eda4"
+    },
+    {
+      "path": "validatorshare/contracts/common/oz/token/ERC20/ERC20.sol",
+      "source": "validatorshare",
+      "sha256": "75240dc211ff9af0f62205faa36104bee8bb6ff36d1fe0feac42cf847b2bf7db"
+    },
+    {
+      "path": "validatorshare/contracts/common/oz/token/ERC20/IERC20.sol",
+      "source": "validatorshare",
+      "sha256": "5c4e8b86da2ec9eb258972a7740a2707a7980fd4edd43a377e0cae0df6bc46ca"
+    },
+    {
+      "path": "validatorshare/contracts/root/withdrawManager/IWithdrawManager.sol",
+      "source": "validatorshare",
+      "sha256": "77a5a9e2254a598ec0e594b302ecdfd483ff1af53ebc150774577cc67c59abb9"
+    },
+    {
+      "path": "validatorshare/contracts/staking/EventsHub.sol",
+      "source": "validatorshare",
+      "sha256": "70e9f8c03d8d9bfc71ddcd2d35dedd44128d2b68ed1cd82fff2c6d4c1cb07420"
+    },
+    {
+      "path": "validatorshare/contracts/staking/StakingInfo.sol",
+      "source": "validatorshare",
+      "sha256": "4999f5dc2a9908563f4feabef9d7020e29d3cb55bddb2b69ec73d42a57b84b27"
+    },
+    {
+      "path": "validatorshare/contracts/staking/stakeManager/IStakeManager.sol",
+      "source": "validatorshare",
+      "sha256": "4deea3101fc68cce3b8f327f031dca8409a70e302d4d766e639ffc3129288bb9"
+    },
+    {
+      "path": "validatorshare/contracts/staking/validatorShare/IValidatorShare.sol",
+      "source": "validatorshare",
+      "sha256": "ce98eed03defe5541804a36252e9a3d82f59fb9875f21ad67fa1b563e4bd1102"
+    },
+    {
+      "path": "validatorshare/contracts/staking/validatorShare/ValidatorShare.sol",
+      "source": "validatorshare",
+      "sha256": "9bf591bf4f2973acc615b40253682b3b84816aa5b0a80831e4273fcf028c8f48"
+    }
+  ]
+}

@@ -128,6 +128,7 @@ type ProtocolAddressBook struct {
 	RocketPool RocketPoolAddressBook
 	EtherFi    EtherFiAddressBook
 	BSC        BSCAddressBook
+	Polygon    PolygonAddressBook
 	Arbitrum   ArbitrumAddressBook
 	Optimism   OptimismAddressBook
 	ENS        ENSAddressBook
@@ -265,6 +266,11 @@ type ArbitrumAddressBook struct {
 // BSCAddressBook holds the StakeHub system contract, which lists each validator's StakeCredit.
 type BSCAddressBook struct {
 	StakeHub string
+}
+
+// PolygonAddressBook holds the Polygon PoS StakeManager, which lives on Ethereum and lists each validator's ValidatorShare.
+type PolygonAddressBook struct {
+	StakeManager string
 }
 
 type OptimismAddressBook struct {
