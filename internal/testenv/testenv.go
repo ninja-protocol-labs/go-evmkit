@@ -136,6 +136,7 @@ type AaveAddressBook struct {
 	SafetyModule AaveSafetyModuleAddressBook
 	Umbrella     AaveUmbrellaAddressBook
 	SGho         AaveSGhoAddressBook
+	GSM          AaveGSMAddressBook
 	V3           AaveV3AddressBook
 	V3Markets    []AaveV3AddressBook
 	V4           []AaveV4AddressBook
@@ -160,6 +161,13 @@ type AaveUmbrellaAddressBook struct {
 type AaveSGhoAddressBook struct {
 	GHO  string
 	SGho string
+}
+
+// AaveGSMAddressBook holds the GHO Stability Module registry and the GSMs over the USDC and USDT stata tokens.
+type AaveGSMAddressBook struct {
+	Registry string
+	USDC     string
+	USDT     string
 }
 
 type AaveV3AddressBook struct {
