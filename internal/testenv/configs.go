@@ -90,6 +90,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Arbitrum",
 							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
@@ -251,6 +258,13 @@ var configs = map[NetworkType]map[Network]Config{
 						SafetyModule: AaveSafetyModuleAddressBook{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
+						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
 						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
@@ -437,6 +451,13 @@ var configs = map[NetworkType]map[Network]Config{
 						SafetyModule: AaveSafetyModuleAddressBook{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
+						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
 						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Avalanche",
@@ -634,6 +655,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Base",
 							PoolAddressesProvider: "0xe20fCBdBfFC4Dd138cE8b2E6FBb6CB49777ad64D",
@@ -815,6 +843,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3BNB",
 							PoolAddressesProvider: "0xff75B6da14FfbbfD355Daf7a2731456b3562Ba6D",
@@ -977,6 +1012,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Celo",
 							PoolAddressesProvider: "0x9F7Cf9417D5251C59fE94fB9147feEe1aAd9Cea5",
@@ -1138,6 +1180,13 @@ var configs = map[NetworkType]map[Network]Config{
 						SafetyModule: AaveSafetyModuleAddressBook{
 							AAVE:       "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9",
 							StakedAave: "0x4da27a545c0c5B758a6BA100e3a049001de870f5",
+						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "0xD400fc38ED4732893174325693a63C30ee3881a8",
+							RewardsController: "0x4655Ce3D625a63d30bA704087E52B4C31E38188B",
+							BatchHelper:       "0xCe6Ced23118EDEb23054E06118a702797b13fc2F",
+							StkWETH:           "0xaAFD07D53A7365D3e9fb6F3a3B09EC19676B73Ce",
+							StkUSDC:           "0x6bf183243FdD1e306ad2C4450BC7dcf6f0bf8Aa6",
 						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Ethereum",
@@ -1422,6 +1471,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -1584,6 +1640,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Monad",
 							PoolAddressesProvider: "0x34793Fb9935F7bB5E5aE920fb963F39063E7A615",
@@ -1745,6 +1808,13 @@ var configs = map[NetworkType]map[Network]Config{
 						SafetyModule: AaveSafetyModuleAddressBook{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
+						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
 						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Optimism",
@@ -1925,6 +1995,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Polygon",
 							PoolAddressesProvider: "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
@@ -2087,6 +2164,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -2248,6 +2332,13 @@ var configs = map[NetworkType]map[Network]Config{
 						SafetyModule: AaveSafetyModuleAddressBook{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
+						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
 						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
@@ -2416,6 +2507,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3ArbitrumSepolia",
 							PoolAddressesProvider: "0xB25a5D144626a0D488e52AE717A051a2E9997076",
@@ -2566,6 +2664,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -2715,6 +2820,13 @@ var configs = map[NetworkType]map[Network]Config{
 						SafetyModule: AaveSafetyModuleAddressBook{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
+						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
 						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Fuji",
@@ -2882,6 +2994,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "0x5AC6C5C70934939d7Ad4aAB253aFD760Ad5E5313",
+							RewardsController: "0x412f8957f9A42FFe47B634AB73f89Ff4E0a29026",
+							BatchHelper:       "0xcDfb3f2d924b02A78a51F43BC34610dC62ADCEC3",
+							StkWETH:           "0xfD055B11563b80648091d0F69704dD647714e134",
+							StkUSDC:           "0xD15e98f7AD53954fc96A7904738Eb1Ed1f6F0422",
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3BaseSepolia",
 							PoolAddressesProvider: "0xE4C23309117Aa30342BFaae6c95c6478e0A4Ad00",
@@ -3043,6 +3162,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -3192,6 +3318,13 @@ var configs = map[NetworkType]map[Network]Config{
 						SafetyModule: AaveSafetyModuleAddressBook{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
+						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
 						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
@@ -3360,6 +3493,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3Sepolia",
 							PoolAddressesProvider: "0x012bAC54348C0E635dCAc9D5FB99f06F24136C9A",
@@ -3510,6 +3650,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -3659,6 +3806,13 @@ var configs = map[NetworkType]map[Network]Config{
 						SafetyModule: AaveSafetyModuleAddressBook{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
+						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
 						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
@@ -3825,6 +3979,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "AaveV3OptimismSepolia",
 							PoolAddressesProvider: "0x36616cf17557639614c1cdDb356b1B83fc0B2132",
@@ -3974,6 +4135,13 @@ var configs = map[NetworkType]map[Network]Config{
 						SafetyModule: AaveSafetyModuleAddressBook{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
+						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
 						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
@@ -4125,6 +4293,13 @@ var configs = map[NetworkType]map[Network]Config{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
 						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
+						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported
 							PoolAddressesProvider: "", // Not supported
@@ -4274,6 +4449,13 @@ var configs = map[NetworkType]map[Network]Config{
 						SafetyModule: AaveSafetyModuleAddressBook{
 							AAVE:       "", // Not supported
 							StakedAave: "", // Not supported
+						},
+						Umbrella: AaveUmbrellaAddressBook{
+							Umbrella:          "", // Not supported
+							RewardsController: "", // Not supported
+							BatchHelper:       "", // Not supported
+							StkWETH:           "", // Not supported
+							StkUSDC:           "", // Not supported
 						},
 						V3: AaveV3AddressBook{
 							Market:                "", // Not supported

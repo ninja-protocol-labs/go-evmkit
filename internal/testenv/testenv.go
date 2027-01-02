@@ -134,6 +134,7 @@ type ProtocolAddressBook struct {
 
 type AaveAddressBook struct {
 	SafetyModule AaveSafetyModuleAddressBook
+	Umbrella     AaveUmbrellaAddressBook
 	V3           AaveV3AddressBook
 	V3Markets    []AaveV3AddressBook
 	V4           []AaveV4AddressBook
@@ -143,6 +144,15 @@ type AaveAddressBook struct {
 type AaveSafetyModuleAddressBook struct {
 	AAVE       string
 	StakedAave string
+}
+
+// AaveUmbrellaAddressBook holds the Umbrella core, its rewards controller and batch helper, and two stake tokens: StkWETH over WETH or its StataToken, StkUSDC over the USDC StataToken.
+type AaveUmbrellaAddressBook struct {
+	Umbrella          string
+	RewardsController string
+	BatchHelper       string
+	StkWETH           string
+	StkUSDC           string
 }
 
 type AaveV3AddressBook struct {
