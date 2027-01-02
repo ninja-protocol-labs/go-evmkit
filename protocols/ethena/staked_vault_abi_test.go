@@ -18,7 +18,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-func TestStakedUSDeEncodersMatchCast(t *testing.T) {
+func TestStakedVaultEncodersMatchCast(t *testing.T) {
 	user := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 	cooldownAssets, err := EncodeCooldownAssets(big.NewInt(1000))
 	require.NoError(t, err)
@@ -48,7 +48,7 @@ func TestStakedUSDeEncodersMatchCast(t *testing.T) {
 	}
 }
 
-func TestStakedUSDeEncodersRejectBadInput(t *testing.T) {
+func TestStakedVaultEncodersRejectBadInput(t *testing.T) {
 	tooBig := new(big.Int).Lsh(big.NewInt(1), 256)
 
 	_, err := EncodeCooldownAssets(tooBig)
@@ -61,7 +61,7 @@ func TestStakedUSDeEncodersRejectBadInput(t *testing.T) {
 	require.ErrorContains(t, err, "ethena: encodeCooldowns: ")
 }
 
-func TestStakedUSDeUintDecoders(t *testing.T) {
+func TestStakedVaultUintDecoders(t *testing.T) {
 	word, err := abi.Pack(abi.NewTypes(abi.Uint256), big.NewInt(604800))
 	require.NoError(t, err)
 

@@ -24,7 +24,7 @@ import (
 	"github.com/ninja-protocol-labs/go-lib-cryptography/encoding"
 )
 
-func TestStakedUSDeUintReadsSendCallAndDecode(t *testing.T) {
+func TestStakedVaultUintReadsSendCallAndDecode(t *testing.T) {
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
 	user := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 	opts := bind.NewCallOptions().WithFrom(user).WithBlock("latest")
@@ -34,39 +34,39 @@ func TestStakedUSDeUintReadsSendCallAndDecode(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		calldata string
-		call     func(r *StakedUSDeReader) (*big.Int, error)
+		call     func(r *StakedVaultReader) (*big.Int, error)
 	}{
-		{"cooldownDuration", "0x35269315", func(r *StakedUSDeReader) (*big.Int, error) {
-			return r.CooldownDuration(t.Context(), opts, NewStakedUSDeRequest(susde))
+		{"cooldownDuration", "0x35269315", func(r *StakedVaultReader) (*big.Int, error) {
+			return r.CooldownDuration(t.Context(), opts, NewStakedVaultRequest(susde))
 		}},
-		{"maxCooldownDuration", "0x1e9049cf", func(r *StakedUSDeReader) (*big.Int, error) {
-			return r.MaxCooldownDuration(t.Context(), opts, NewStakedUSDeRequest(susde))
+		{"maxCooldownDuration", "0x1e9049cf", func(r *StakedVaultReader) (*big.Int, error) {
+			return r.MaxCooldownDuration(t.Context(), opts, NewStakedVaultRequest(susde))
 		}},
-		{"getUnvestedAmount", "0xe7c2a608", func(r *StakedUSDeReader) (*big.Int, error) {
-			return r.GetUnvestedAmount(t.Context(), opts, NewStakedUSDeRequest(susde))
+		{"getUnvestedAmount", "0xe7c2a608", func(r *StakedVaultReader) (*big.Int, error) {
+			return r.GetUnvestedAmount(t.Context(), opts, NewStakedVaultRequest(susde))
 		}},
-		{"vestingAmount", "0x00728f76", func(r *StakedUSDeReader) (*big.Int, error) {
-			return r.VestingAmount(t.Context(), opts, NewStakedUSDeRequest(susde))
+		{"vestingAmount", "0x00728f76", func(r *StakedVaultReader) (*big.Int, error) {
+			return r.VestingAmount(t.Context(), opts, NewStakedVaultRequest(susde))
 		}},
-		{"lastDistributionTimestamp", "0x20950933", func(r *StakedUSDeReader) (*big.Int, error) {
-			return r.LastDistributionTimestamp(t.Context(), opts, NewStakedUSDeRequest(susde))
+		{"lastDistributionTimestamp", "0x20950933", func(r *StakedVaultReader) (*big.Int, error) {
+			return r.LastDistributionTimestamp(t.Context(), opts, NewStakedVaultRequest(susde))
 		}},
-		{"callDeposit", "0x6e553f6500000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead", func(r *StakedUSDeReader) (*big.Int, error) {
+		{"callDeposit", "0x6e553f6500000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead", func(r *StakedVaultReader) (*big.Int, error) {
 			return r.CallDeposit(t.Context(), opts, erc4626.NewDepositRequest(susde, big.NewInt(1000), user))
 		}},
-		{"callMint", "0x94bf804d00000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead", func(r *StakedUSDeReader) (*big.Int, error) {
+		{"callMint", "0x94bf804d00000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead", func(r *StakedVaultReader) (*big.Int, error) {
 			return r.CallMint(t.Context(), opts, erc4626.NewMintRequest(susde, big.NewInt(1000), user))
 		}},
-		{"callWithdraw", "0xb460af9400000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000000000000000000000000000000000000000dead", func(r *StakedUSDeReader) (*big.Int, error) {
+		{"callWithdraw", "0xb460af9400000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000000000000000000000000000000000000000dead", func(r *StakedVaultReader) (*big.Int, error) {
 			return r.CallWithdraw(t.Context(), opts, erc4626.NewWithdrawRequest(susde, big.NewInt(1000), user, user))
 		}},
-		{"callRedeem", "0xba08765200000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000000000000000000000000000000000000000dead", func(r *StakedUSDeReader) (*big.Int, error) {
+		{"callRedeem", "0xba08765200000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000000000000000000000000000000000000000dead", func(r *StakedVaultReader) (*big.Int, error) {
 			return r.CallRedeem(t.Context(), opts, erc4626.NewRedeemRequest(susde, big.NewInt(1000), user, user))
 		}},
-		{"callCooldownAssets", "0xcdac52ed00000000000000000000000000000000000000000000000000000000000003e8", func(r *StakedUSDeReader) (*big.Int, error) {
+		{"callCooldownAssets", "0xcdac52ed00000000000000000000000000000000000000000000000000000000000003e8", func(r *StakedVaultReader) (*big.Int, error) {
 			return r.CallCooldownAssets(t.Context(), opts, NewCooldownAssetsRequest(susde, big.NewInt(1000)))
 		}},
-		{"callCooldownShares", "0x9343d9e100000000000000000000000000000000000000000000000000000000000003e8", func(r *StakedUSDeReader) (*big.Int, error) {
+		{"callCooldownShares", "0x9343d9e100000000000000000000000000000000000000000000000000000000000003e8", func(r *StakedVaultReader) (*big.Int, error) {
 			return r.CallCooldownShares(t.Context(), opts, NewCooldownSharesRequest(susde, big.NewInt(1000)))
 		}},
 	} {
@@ -87,14 +87,14 @@ func TestStakedUSDeUintReadsSendCallAndDecode(t *testing.T) {
 				return nil
 			}).Once()
 
-			got, err := tc.call(NewStakedUSDeReader(c))
+			got, err := tc.call(NewStakedVaultReader(c))
 			require.NoError(t, err)
 			require.Equal(t, "1234", got.String())
 		})
 	}
 }
 
-func TestStakedUSDeSiloCooldownsAndUnstake(t *testing.T) {
+func TestStakedVaultSiloCooldownsAndUnstake(t *testing.T) {
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
 	silo := types.MustNewAddressFromHex("0x7FC7c91D556B400AFa565013E3F32055a0713425")
 	user := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
@@ -120,9 +120,9 @@ func TestStakedUSDeSiloCooldownsAndUnstake(t *testing.T) {
 			return nil
 		}).Once()
 	}
-	r := NewStakedUSDeReader(c)
+	r := NewStakedVaultReader(c)
 
-	gotSilo, err := r.Silo(t.Context(), nil, NewStakedUSDeRequest(susde))
+	gotSilo, err := r.Silo(t.Context(), nil, NewStakedVaultRequest(susde))
 	require.NoError(t, err)
 	require.Equal(t, silo, gotSilo)
 
@@ -133,20 +133,20 @@ func TestStakedUSDeSiloCooldownsAndUnstake(t *testing.T) {
 	require.NoError(t, r.CallUnstake(t.Context(), bind.NewCallOptions().WithFrom(user), NewUnstakeRequest(susde, user)))
 }
 
-func TestStakedUSDeReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
+func TestStakedVaultReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	user := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 	opts := bind.NewCallOptions().WithFrom(user)
-	r := NewStakedUSDeReader(mocks.NewClient(t))
+	r := NewStakedVaultReader(mocks.NewClient(t))
 	ctx := t.Context()
 
 	for name, call := range map[string]func() (any, error){
-		"silo":                      func() (any, error) { return r.Silo(ctx, nil, &StakedUSDeRequest{}) },
-		"cooldownDuration":          func() (any, error) { return r.CooldownDuration(ctx, nil, &StakedUSDeRequest{}) },
-		"maxCooldownDuration":       func() (any, error) { return r.MaxCooldownDuration(ctx, nil, &StakedUSDeRequest{}) },
+		"silo":                      func() (any, error) { return r.Silo(ctx, nil, &StakedVaultRequest{}) },
+		"cooldownDuration":          func() (any, error) { return r.CooldownDuration(ctx, nil, &StakedVaultRequest{}) },
+		"maxCooldownDuration":       func() (any, error) { return r.MaxCooldownDuration(ctx, nil, &StakedVaultRequest{}) },
 		"cooldowns":                 func() (any, error) { return r.Cooldowns(ctx, nil, &CooldownsRequest{}) },
-		"getUnvestedAmount":         func() (any, error) { return r.GetUnvestedAmount(ctx, nil, &StakedUSDeRequest{}) },
-		"vestingAmount":             func() (any, error) { return r.VestingAmount(ctx, nil, &StakedUSDeRequest{}) },
-		"lastDistributionTimestamp": func() (any, error) { return r.LastDistributionTimestamp(ctx, nil, &StakedUSDeRequest{}) },
+		"getUnvestedAmount":         func() (any, error) { return r.GetUnvestedAmount(ctx, nil, &StakedVaultRequest{}) },
+		"vestingAmount":             func() (any, error) { return r.VestingAmount(ctx, nil, &StakedVaultRequest{}) },
+		"lastDistributionTimestamp": func() (any, error) { return r.LastDistributionTimestamp(ctx, nil, &StakedVaultRequest{}) },
 		"callDeposit":               func() (any, error) { return r.CallDeposit(ctx, opts, &erc4626.DepositRequest{}) },
 		"callMint":                  func() (any, error) { return r.CallMint(ctx, opts, &erc4626.MintRequest{}) },
 		"callWithdraw":              func() (any, error) { return r.CallWithdraw(ctx, opts, &erc4626.WithdrawRequest{}) },
@@ -161,10 +161,10 @@ func TestStakedUSDeReadsRejectInvalidRequestWithoutRPC(t *testing.T) {
 	}
 }
 
-func TestStakedUSDeCallsRequireFromAndRejectValue(t *testing.T) {
+func TestStakedVaultCallsRequireFromAndRejectValue(t *testing.T) {
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
 	user := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
-	r := NewStakedUSDeReader(mocks.NewClient(t))
+	r := NewStakedVaultReader(mocks.NewClient(t))
 
 	for name, call := range map[string]func(opts *bind.CallOptions) error{
 		"callDeposit": func(opts *bind.CallOptions) error {
@@ -206,7 +206,7 @@ func TestStakedUSDeCallsRequireFromAndRejectValue(t *testing.T) {
 	}
 }
 
-func TestStakedUSDeReadsRejectMalformedResult(t *testing.T) {
+func TestStakedVaultReadsRejectMalformedResult(t *testing.T) {
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
 	user := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 	opts := bind.NewCallOptions().WithFrom(user)
@@ -218,11 +218,11 @@ func TestStakedUSDeReadsRejectMalformedResult(t *testing.T) {
 				*e.Result.(*string) = result
 				return nil
 			}).Times(5)
-			r := NewStakedUSDeReader(c)
+			r := NewStakedVaultReader(c)
 
 			for name, call := range map[string]func() (any, error){
-				"silo":             func() (any, error) { return r.Silo(t.Context(), nil, NewStakedUSDeRequest(susde)) },
-				"cooldownDuration": func() (any, error) { return r.CooldownDuration(t.Context(), nil, NewStakedUSDeRequest(susde)) },
+				"silo":             func() (any, error) { return r.Silo(t.Context(), nil, NewStakedVaultRequest(susde)) },
+				"cooldownDuration": func() (any, error) { return r.CooldownDuration(t.Context(), nil, NewStakedVaultRequest(susde)) },
 				"cooldowns":        func() (any, error) { return r.Cooldowns(t.Context(), nil, NewCooldownsRequest(susde, user)) },
 				"callDeposit": func() (any, error) {
 					return r.CallDeposit(t.Context(), opts, erc4626.NewDepositRequest(susde, big.NewInt(1), user))
@@ -238,7 +238,7 @@ func TestStakedUSDeReadsRejectMalformedResult(t *testing.T) {
 	}
 }
 
-func TestStakedUSDeReadsMapRevertAndKeepTransportErrors(t *testing.T) {
+func TestStakedVaultReadsMapRevertAndKeepTransportErrors(t *testing.T) {
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
 	user := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 	opts := bind.NewCallOptions().WithFrom(user)
@@ -246,40 +246,40 @@ func TestStakedUSDeReadsMapRevertAndKeepTransportErrors(t *testing.T) {
 	for _, tc := range []struct {
 		data string
 		want error
-		call func(r *StakedUSDeReader) error
+		call func(r *StakedVaultReader) error
 	}{
-		{"0xf50a3b52", ErrOperationNotAllowed, func(r *StakedUSDeReader) error {
+		{"0xf50a3b52", ErrOperationNotAllowed, func(r *StakedVaultReader) error {
 			_, err := r.CallRedeem(t.Context(), opts, erc4626.NewRedeemRequest(susde, big.NewInt(1), user, user))
 			return err
 		}},
-		{"0xf50a3b52", ErrOperationNotAllowed, func(r *StakedUSDeReader) error {
+		{"0xf50a3b52", ErrOperationNotAllowed, func(r *StakedVaultReader) error {
 			_, err := r.CallCooldownShares(t.Context(), opts, NewCooldownSharesRequest(susde, big.NewInt(1)))
 			return err
 		}},
-		{"0x63345388", ErrExcessiveRedeemAmount, func(r *StakedUSDeReader) error {
+		{"0x63345388", ErrExcessiveRedeemAmount, func(r *StakedVaultReader) error {
 			_, err := r.CallCooldownShares(t.Context(), opts, NewCooldownSharesRequest(susde, big.NewInt(1)))
 			return err
 		}},
-		{"0xdf53dde2", ErrExcessiveWithdrawAmount, func(r *StakedUSDeReader) error {
+		{"0xdf53dde2", ErrExcessiveWithdrawAmount, func(r *StakedVaultReader) error {
 			_, err := r.CallCooldownAssets(t.Context(), opts, NewCooldownAssetsRequest(susde, big.NewInt(1)))
 			return err
 		}},
-		{"0x2c5211c6", ErrInvalidAmount, func(r *StakedUSDeReader) error {
+		{"0x2c5211c6", ErrInvalidAmount, func(r *StakedVaultReader) error {
 			_, err := r.CallDeposit(t.Context(), opts, erc4626.NewDepositRequest(susde, big.NewInt(0), user))
 			return err
 		}},
-		{"0xb4b836aa", ErrMinSharesViolation, func(r *StakedUSDeReader) error {
+		{"0xb4b836aa", ErrMinSharesViolation, func(r *StakedVaultReader) error {
 			_, err := r.CallWithdraw(t.Context(), opts, erc4626.NewWithdrawRequest(susde, big.NewInt(1), user, user))
 			return err
 		}},
-		{"0xe8ebb09a", ErrInvalidCooldown, func(r *StakedUSDeReader) error {
+		{"0xe8ebb09a", ErrInvalidCooldown, func(r *StakedVaultReader) error {
 			return r.CallUnstake(t.Context(), opts, NewUnstakeRequest(susde, user))
 		}},
 	} {
 		revert := &rpc.ResponseError{Code: 3, Message: "execution reverted", Data: jsontext.Value(`"` + tc.data + `"`)}
 		c := mocks.NewClient(t)
 		c.EXPECT().Call(mock.Anything, mock.Anything).Return(fmt.Errorf("rpc: eth_call: %w", revert)).Once()
-		err := tc.call(NewStakedUSDeReader(c))
+		err := tc.call(NewStakedVaultReader(c))
 		require.ErrorIs(t, err, tc.want, tc.data)
 		require.ErrorIs(t, err, revert, tc.data)
 	}
@@ -289,7 +289,7 @@ func TestStakedUSDeReadsMapRevertAndKeepTransportErrors(t *testing.T) {
 	reason := &rpc.ResponseError{Code: 3, Message: "execution reverted: ERC20: insufficient allowance", Data: jsontext.Value(`"` + encoding.Hex.EncodePrefixed(append([]byte{0x08, 0xc3, 0x79, 0xa0}, packed...)) + `"`)}
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(reason).Once()
-	shares, err := NewStakedUSDeReader(c).CallDeposit(t.Context(), opts, erc4626.NewDepositRequest(susde, big.NewInt(1), user))
+	shares, err := NewStakedVaultReader(c).CallDeposit(t.Context(), opts, erc4626.NewDepositRequest(susde, big.NewInt(1), user))
 	require.Nil(t, shares)
 	require.ErrorIs(t, err, erc20.ErrInsufficientAllowance)
 	require.ErrorContains(t, err, "ethena: callDeposit: insufficient allowance: ")
@@ -297,13 +297,13 @@ func TestStakedUSDeReadsMapRevertAndKeepTransportErrors(t *testing.T) {
 	dial := errors.New("dial tcp: connection refused")
 	c = mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(dial).Once()
-	duration, err := NewStakedUSDeReader(c).CooldownDuration(t.Context(), nil, NewStakedUSDeRequest(susde))
+	duration, err := NewStakedVaultReader(c).CooldownDuration(t.Context(), nil, NewStakedVaultRequest(susde))
 	require.Nil(t, duration)
 	require.ErrorIs(t, err, dial)
 	require.NotErrorIs(t, err, ErrUnknown)
 }
 
-func TestStakedUSDeWritesSignAndSend(t *testing.T) {
+func TestStakedVaultWritesSignAndSend(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0x11d0))
 	require.NoError(t, err)
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
@@ -319,27 +319,27 @@ func TestStakedUSDeWritesSignAndSend(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		data string
-		send func(w *StakedUSDeWriter) (core.Transaction, error)
+		send func(w *StakedVaultWriter) (core.Transaction, error)
 	}{
-		{"deposit", "0x6e553f6500000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead", func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"deposit", "0x6e553f6500000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead", func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.Deposit(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewDepositRequest(susde, big.NewInt(1000), user))
 		}},
-		{"mint", "0x94bf804d00000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead", func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"mint", "0x94bf804d00000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead", func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.Mint(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewMintRequest(susde, big.NewInt(1000), user))
 		}},
-		{"withdraw", "0xb460af9400000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000000000000000000000000000000000000000dead", func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"withdraw", "0xb460af9400000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000000000000000000000000000000000000000dead", func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.Withdraw(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewWithdrawRequest(susde, big.NewInt(1000), user, user))
 		}},
-		{"redeem", "0xba08765200000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000000000000000000000000000000000000000dead", func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"redeem", "0xba08765200000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000000000000000000000000000000000000000dead", func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewRedeemRequest(susde, big.NewInt(1000), user, user))
 		}},
-		{"cooldownAssets", "0xcdac52ed00000000000000000000000000000000000000000000000000000000000003e8", func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"cooldownAssets", "0xcdac52ed00000000000000000000000000000000000000000000000000000000000003e8", func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.CooldownAssets(t.Context(), bind.NewTransactOptions(key, tmpl), NewCooldownAssetsRequest(susde, big.NewInt(1000)))
 		}},
-		{"cooldownShares", "0x9343d9e100000000000000000000000000000000000000000000000000000000000003e8", func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"cooldownShares", "0x9343d9e100000000000000000000000000000000000000000000000000000000000003e8", func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.CooldownShares(t.Context(), bind.NewTransactOptions(key, tmpl), NewCooldownSharesRequest(susde, big.NewInt(1000)))
 		}},
-		{"unstake", "0xf2888dbb000000000000000000000000000000000000000000000000000000000000dead", func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"unstake", "0xf2888dbb000000000000000000000000000000000000000000000000000000000000dead", func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.Unstake(t.Context(), bind.NewTransactOptions(key, tmpl), NewUnstakeRequest(susde, user))
 		}},
 	} {
@@ -354,7 +354,7 @@ func TestStakedUSDeWritesSignAndSend(t *testing.T) {
 				return nil
 			}).Once()
 
-			signed, err := tc.send(NewStakedUSDeWriter(c))
+			signed, err := tc.send(NewStakedVaultWriter(c))
 			require.NoError(t, err)
 			require.Equal(t, uint64(4), signed.AddressNonce())
 
@@ -369,13 +369,13 @@ func TestStakedUSDeWritesSignAndSend(t *testing.T) {
 	}
 }
 
-func TestStakedUSDeWritesRejectWithoutRPC(t *testing.T) {
+func TestStakedVaultWritesRejectWithoutRPC(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0x11d0))
 	require.NoError(t, err)
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
 	user := types.MustNewAddressFromHex("0x000000000000000000000000000000000000dEaD")
 	withValue := bind.NewTransactOptions(key, tx.NewDynamicFeeTxConfigurator(nil, nil, nil, nil)).WithValue(big.NewInt(1))
-	w := NewStakedUSDeWriter(mocks.NewClient(t))
+	w := NewStakedVaultWriter(mocks.NewClient(t))
 	ctx := t.Context()
 
 	for name, send := range map[string]func(opts *bind.TransactOptions) (core.Transaction, error){
@@ -428,7 +428,7 @@ func TestStakedUSDeWritesRejectWithoutRPC(t *testing.T) {
 	}
 }
 
-func TestStakedUSDeWritesMapEstimateRevert(t *testing.T) {
+func TestStakedVaultWritesMapEstimateRevert(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0x11d0))
 	require.NoError(t, err)
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
@@ -443,18 +443,18 @@ func TestStakedUSDeWritesMapEstimateRevert(t *testing.T) {
 	for _, tc := range []struct {
 		data string
 		want error
-		send func(w *StakedUSDeWriter) (core.Transaction, error)
+		send func(w *StakedVaultWriter) (core.Transaction, error)
 	}{
-		{"0xf50a3b52", ErrOperationNotAllowed, func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"0xf50a3b52", ErrOperationNotAllowed, func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.Redeem(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewRedeemRequest(susde, big.NewInt(1), user, user))
 		}},
-		{"0xf50a3b52", ErrOperationNotAllowed, func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"0xf50a3b52", ErrOperationNotAllowed, func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.CooldownShares(t.Context(), bind.NewTransactOptions(key, tmpl), NewCooldownSharesRequest(susde, big.NewInt(1)))
 		}},
-		{"0x2c5211c6", ErrInvalidAmount, func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"0x2c5211c6", ErrInvalidAmount, func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.Deposit(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewDepositRequest(susde, big.NewInt(0), user))
 		}},
-		{"0xe8ebb09a", ErrInvalidCooldown, func(w *StakedUSDeWriter) (core.Transaction, error) {
+		{"0xe8ebb09a", ErrInvalidCooldown, func(w *StakedVaultWriter) (core.Transaction, error) {
 			return w.Unstake(t.Context(), bind.NewTransactOptions(key, tmpl), NewUnstakeRequest(susde, user))
 		}},
 	} {
@@ -465,14 +465,14 @@ func TestStakedUSDeWritesMapEstimateRevert(t *testing.T) {
 			return fmt.Errorf("rpc: %s: %w", rpc.MethodETHEstimateGas, revert)
 		}).Once()
 
-		signed, err := tc.send(NewStakedUSDeWriter(c))
+		signed, err := tc.send(NewStakedVaultWriter(c))
 		require.Nil(t, signed, tc.data)
 		require.ErrorIs(t, err, tc.want, tc.data)
 		require.ErrorIs(t, err, revert, tc.data)
 	}
 }
 
-func TestStakedUSDeWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
+func TestStakedVaultWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	key, err := types.NewPrivateKeyFromBig(big.NewInt(0x11d0))
 	require.NoError(t, err)
 	susde := types.MustNewAddressFromHex("0x9D39A5DE30e57443BfF2A8307A4256c8797A3497")
@@ -488,7 +488,7 @@ func TestStakedUSDeWritesReturnSignedTxOnBroadcastFailure(t *testing.T) {
 	c := mocks.NewClient(t)
 	c.EXPECT().Call(mock.Anything, mock.Anything).Return(&rpc.ResponseError{Code: -32000, Message: "insufficient funds for gas * price + value"}).Twice()
 
-	signed, err := NewStakedUSDeWriter(c).Deposit(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewDepositRequest(susde, big.NewInt(1), user))
+	signed, err := NewStakedVaultWriter(c).Deposit(t.Context(), bind.NewTransactOptions(key, tmpl), erc4626.NewDepositRequest(susde, big.NewInt(1), user))
 	require.ErrorContains(t, err, "ethena: deposit: ")
 	require.ErrorContains(t, err, "insufficient funds")
 	require.NotErrorIs(t, err, ErrUnknown)
@@ -529,5 +529,5 @@ func TestStakedUSDePromotesERC4626AndPermit(t *testing.T) {
 	require.Equal(t, "42", nonce.String())
 
 	_, err = s.CallDeposit(t.Context(), nil, erc4626.NewDepositRequest(susde, big.NewInt(1), owner))
-	require.EqualError(t, err, "ethena: callDeposit: invalid request: opts.From is unset, and the vault would pull the USDe from the zero address")
+	require.EqualError(t, err, "ethena: callDeposit: invalid request: opts.From is unset, and the vault would pull the asset from the zero address")
 }

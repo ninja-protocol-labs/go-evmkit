@@ -1296,7 +1296,7 @@ func (_c *IStakedUSDe_CooldownAssets_Call) RunAndReturn(run func(ctx context.Con
 }
 
 // CooldownDuration provides a mock function for the type IStakedUSDe
-func (_mock *IStakedUSDe) CooldownDuration(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*big.Int, error) {
+func (_mock *IStakedUSDe) CooldownDuration(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*big.Int, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1305,17 +1305,17 @@ func (_mock *IStakedUSDe) CooldownDuration(ctx context.Context, opts *bind.CallO
 
 	var r0 *big.Int
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) (*big.Int, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) (*big.Int, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) *big.Int); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) *big.Int); ok {
 		r0 = returnFunc(ctx, opts, req)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*big.Int)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
 		r1 = ret.Error(1)
@@ -1331,12 +1331,12 @@ type IStakedUSDe_CooldownDuration_Call struct {
 // CooldownDuration is a helper method to define mock.On call
 //   - ctx context.Context
 //   - opts *bind.CallOptions
-//   - req *ethena.StakedUSDeRequest
+//   - req *ethena.StakedVaultRequest
 func (_e *IStakedUSDe_Expecter) CooldownDuration(ctx any, opts any, req any) *IStakedUSDe_CooldownDuration_Call {
 	return &IStakedUSDe_CooldownDuration_Call{Call: _e.mock.On("CooldownDuration", ctx, opts, req)}
 }
 
-func (_c *IStakedUSDe_CooldownDuration_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest)) *IStakedUSDe_CooldownDuration_Call {
+func (_c *IStakedUSDe_CooldownDuration_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest)) *IStakedUSDe_CooldownDuration_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1346,9 +1346,9 @@ func (_c *IStakedUSDe_CooldownDuration_Call) Run(run func(ctx context.Context, o
 		if args[1] != nil {
 			arg1 = args[1].(*bind.CallOptions)
 		}
-		var arg2 *ethena.StakedUSDeRequest
+		var arg2 *ethena.StakedVaultRequest
 		if args[2] != nil {
-			arg2 = args[2].(*ethena.StakedUSDeRequest)
+			arg2 = args[2].(*ethena.StakedVaultRequest)
 		}
 		run(
 			arg0,
@@ -1364,7 +1364,7 @@ func (_c *IStakedUSDe_CooldownDuration_Call) Return(intParam *big.Int, err error
 	return _c
 }
 
-func (_c *IStakedUSDe_CooldownDuration_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*big.Int, error)) *IStakedUSDe_CooldownDuration_Call {
+func (_c *IStakedUSDe_CooldownDuration_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*big.Int, error)) *IStakedUSDe_CooldownDuration_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1738,7 +1738,7 @@ func (_c *IStakedUSDe_DomainSeparator_Call) RunAndReturn(run func(ctx context.Co
 }
 
 // GetUnvestedAmount provides a mock function for the type IStakedUSDe
-func (_mock *IStakedUSDe) GetUnvestedAmount(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*big.Int, error) {
+func (_mock *IStakedUSDe) GetUnvestedAmount(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*big.Int, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1747,17 +1747,17 @@ func (_mock *IStakedUSDe) GetUnvestedAmount(ctx context.Context, opts *bind.Call
 
 	var r0 *big.Int
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) (*big.Int, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) (*big.Int, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) *big.Int); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) *big.Int); ok {
 		r0 = returnFunc(ctx, opts, req)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*big.Int)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
 		r1 = ret.Error(1)
@@ -1773,12 +1773,12 @@ type IStakedUSDe_GetUnvestedAmount_Call struct {
 // GetUnvestedAmount is a helper method to define mock.On call
 //   - ctx context.Context
 //   - opts *bind.CallOptions
-//   - req *ethena.StakedUSDeRequest
+//   - req *ethena.StakedVaultRequest
 func (_e *IStakedUSDe_Expecter) GetUnvestedAmount(ctx any, opts any, req any) *IStakedUSDe_GetUnvestedAmount_Call {
 	return &IStakedUSDe_GetUnvestedAmount_Call{Call: _e.mock.On("GetUnvestedAmount", ctx, opts, req)}
 }
 
-func (_c *IStakedUSDe_GetUnvestedAmount_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest)) *IStakedUSDe_GetUnvestedAmount_Call {
+func (_c *IStakedUSDe_GetUnvestedAmount_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest)) *IStakedUSDe_GetUnvestedAmount_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1788,9 +1788,9 @@ func (_c *IStakedUSDe_GetUnvestedAmount_Call) Run(run func(ctx context.Context, 
 		if args[1] != nil {
 			arg1 = args[1].(*bind.CallOptions)
 		}
-		var arg2 *ethena.StakedUSDeRequest
+		var arg2 *ethena.StakedVaultRequest
 		if args[2] != nil {
-			arg2 = args[2].(*ethena.StakedUSDeRequest)
+			arg2 = args[2].(*ethena.StakedVaultRequest)
 		}
 		run(
 			arg0,
@@ -1806,13 +1806,13 @@ func (_c *IStakedUSDe_GetUnvestedAmount_Call) Return(intParam *big.Int, err erro
 	return _c
 }
 
-func (_c *IStakedUSDe_GetUnvestedAmount_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*big.Int, error)) *IStakedUSDe_GetUnvestedAmount_Call {
+func (_c *IStakedUSDe_GetUnvestedAmount_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*big.Int, error)) *IStakedUSDe_GetUnvestedAmount_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // LastDistributionTimestamp provides a mock function for the type IStakedUSDe
-func (_mock *IStakedUSDe) LastDistributionTimestamp(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*big.Int, error) {
+func (_mock *IStakedUSDe) LastDistributionTimestamp(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*big.Int, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1821,17 +1821,17 @@ func (_mock *IStakedUSDe) LastDistributionTimestamp(ctx context.Context, opts *b
 
 	var r0 *big.Int
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) (*big.Int, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) (*big.Int, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) *big.Int); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) *big.Int); ok {
 		r0 = returnFunc(ctx, opts, req)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*big.Int)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
 		r1 = ret.Error(1)
@@ -1847,12 +1847,12 @@ type IStakedUSDe_LastDistributionTimestamp_Call struct {
 // LastDistributionTimestamp is a helper method to define mock.On call
 //   - ctx context.Context
 //   - opts *bind.CallOptions
-//   - req *ethena.StakedUSDeRequest
+//   - req *ethena.StakedVaultRequest
 func (_e *IStakedUSDe_Expecter) LastDistributionTimestamp(ctx any, opts any, req any) *IStakedUSDe_LastDistributionTimestamp_Call {
 	return &IStakedUSDe_LastDistributionTimestamp_Call{Call: _e.mock.On("LastDistributionTimestamp", ctx, opts, req)}
 }
 
-func (_c *IStakedUSDe_LastDistributionTimestamp_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest)) *IStakedUSDe_LastDistributionTimestamp_Call {
+func (_c *IStakedUSDe_LastDistributionTimestamp_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest)) *IStakedUSDe_LastDistributionTimestamp_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1862,9 +1862,9 @@ func (_c *IStakedUSDe_LastDistributionTimestamp_Call) Run(run func(ctx context.C
 		if args[1] != nil {
 			arg1 = args[1].(*bind.CallOptions)
 		}
-		var arg2 *ethena.StakedUSDeRequest
+		var arg2 *ethena.StakedVaultRequest
 		if args[2] != nil {
-			arg2 = args[2].(*ethena.StakedUSDeRequest)
+			arg2 = args[2].(*ethena.StakedVaultRequest)
 		}
 		run(
 			arg0,
@@ -1880,13 +1880,13 @@ func (_c *IStakedUSDe_LastDistributionTimestamp_Call) Return(intParam *big.Int, 
 	return _c
 }
 
-func (_c *IStakedUSDe_LastDistributionTimestamp_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*big.Int, error)) *IStakedUSDe_LastDistributionTimestamp_Call {
+func (_c *IStakedUSDe_LastDistributionTimestamp_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*big.Int, error)) *IStakedUSDe_LastDistributionTimestamp_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // MaxCooldownDuration provides a mock function for the type IStakedUSDe
-func (_mock *IStakedUSDe) MaxCooldownDuration(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*big.Int, error) {
+func (_mock *IStakedUSDe) MaxCooldownDuration(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*big.Int, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -1895,17 +1895,17 @@ func (_mock *IStakedUSDe) MaxCooldownDuration(ctx context.Context, opts *bind.Ca
 
 	var r0 *big.Int
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) (*big.Int, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) (*big.Int, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) *big.Int); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) *big.Int); ok {
 		r0 = returnFunc(ctx, opts, req)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*big.Int)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
 		r1 = ret.Error(1)
@@ -1921,12 +1921,12 @@ type IStakedUSDe_MaxCooldownDuration_Call struct {
 // MaxCooldownDuration is a helper method to define mock.On call
 //   - ctx context.Context
 //   - opts *bind.CallOptions
-//   - req *ethena.StakedUSDeRequest
+//   - req *ethena.StakedVaultRequest
 func (_e *IStakedUSDe_Expecter) MaxCooldownDuration(ctx any, opts any, req any) *IStakedUSDe_MaxCooldownDuration_Call {
 	return &IStakedUSDe_MaxCooldownDuration_Call{Call: _e.mock.On("MaxCooldownDuration", ctx, opts, req)}
 }
 
-func (_c *IStakedUSDe_MaxCooldownDuration_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest)) *IStakedUSDe_MaxCooldownDuration_Call {
+func (_c *IStakedUSDe_MaxCooldownDuration_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest)) *IStakedUSDe_MaxCooldownDuration_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1936,9 +1936,9 @@ func (_c *IStakedUSDe_MaxCooldownDuration_Call) Run(run func(ctx context.Context
 		if args[1] != nil {
 			arg1 = args[1].(*bind.CallOptions)
 		}
-		var arg2 *ethena.StakedUSDeRequest
+		var arg2 *ethena.StakedVaultRequest
 		if args[2] != nil {
-			arg2 = args[2].(*ethena.StakedUSDeRequest)
+			arg2 = args[2].(*ethena.StakedVaultRequest)
 		}
 		run(
 			arg0,
@@ -1954,7 +1954,7 @@ func (_c *IStakedUSDe_MaxCooldownDuration_Call) Return(intParam *big.Int, err er
 	return _c
 }
 
-func (_c *IStakedUSDe_MaxCooldownDuration_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*big.Int, error)) *IStakedUSDe_MaxCooldownDuration_Call {
+func (_c *IStakedUSDe_MaxCooldownDuration_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*big.Int, error)) *IStakedUSDe_MaxCooldownDuration_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2920,7 +2920,7 @@ func (_c *IStakedUSDe_Redeem_Call) RunAndReturn(run func(ctx context.Context, op
 }
 
 // Silo provides a mock function for the type IStakedUSDe
-func (_mock *IStakedUSDe) Silo(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*types.Address, error) {
+func (_mock *IStakedUSDe) Silo(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*types.Address, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -2929,17 +2929,17 @@ func (_mock *IStakedUSDe) Silo(ctx context.Context, opts *bind.CallOptions, req 
 
 	var r0 *types.Address
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) (*types.Address, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) (*types.Address, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) *types.Address); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) *types.Address); ok {
 		r0 = returnFunc(ctx, opts, req)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*types.Address)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
 		r1 = ret.Error(1)
@@ -2955,12 +2955,12 @@ type IStakedUSDe_Silo_Call struct {
 // Silo is a helper method to define mock.On call
 //   - ctx context.Context
 //   - opts *bind.CallOptions
-//   - req *ethena.StakedUSDeRequest
+//   - req *ethena.StakedVaultRequest
 func (_e *IStakedUSDe_Expecter) Silo(ctx any, opts any, req any) *IStakedUSDe_Silo_Call {
 	return &IStakedUSDe_Silo_Call{Call: _e.mock.On("Silo", ctx, opts, req)}
 }
 
-func (_c *IStakedUSDe_Silo_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest)) *IStakedUSDe_Silo_Call {
+func (_c *IStakedUSDe_Silo_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest)) *IStakedUSDe_Silo_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2970,9 +2970,9 @@ func (_c *IStakedUSDe_Silo_Call) Run(run func(ctx context.Context, opts *bind.Ca
 		if args[1] != nil {
 			arg1 = args[1].(*bind.CallOptions)
 		}
-		var arg2 *ethena.StakedUSDeRequest
+		var arg2 *ethena.StakedVaultRequest
 		if args[2] != nil {
-			arg2 = args[2].(*ethena.StakedUSDeRequest)
+			arg2 = args[2].(*ethena.StakedVaultRequest)
 		}
 		run(
 			arg0,
@@ -2988,7 +2988,7 @@ func (_c *IStakedUSDe_Silo_Call) Return(address *types.Address, err error) *ISta
 	return _c
 }
 
-func (_c *IStakedUSDe_Silo_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*types.Address, error)) *IStakedUSDe_Silo_Call {
+func (_c *IStakedUSDe_Silo_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*types.Address, error)) *IStakedUSDe_Silo_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3436,7 +3436,7 @@ func (_c *IStakedUSDe_Unstake_Call) RunAndReturn(run func(ctx context.Context, o
 }
 
 // VestingAmount provides a mock function for the type IStakedUSDe
-func (_mock *IStakedUSDe) VestingAmount(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*big.Int, error) {
+func (_mock *IStakedUSDe) VestingAmount(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*big.Int, error) {
 	ret := _mock.Called(ctx, opts, req)
 
 	if len(ret) == 0 {
@@ -3445,17 +3445,17 @@ func (_mock *IStakedUSDe) VestingAmount(ctx context.Context, opts *bind.CallOpti
 
 	var r0 *big.Int
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) (*big.Int, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) (*big.Int, error)); ok {
 		return returnFunc(ctx, opts, req)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) *big.Int); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) *big.Int); ok {
 		r0 = returnFunc(ctx, opts, req)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*big.Int)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedUSDeRequest) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *bind.CallOptions, *ethena.StakedVaultRequest) error); ok {
 		r1 = returnFunc(ctx, opts, req)
 	} else {
 		r1 = ret.Error(1)
@@ -3471,12 +3471,12 @@ type IStakedUSDe_VestingAmount_Call struct {
 // VestingAmount is a helper method to define mock.On call
 //   - ctx context.Context
 //   - opts *bind.CallOptions
-//   - req *ethena.StakedUSDeRequest
+//   - req *ethena.StakedVaultRequest
 func (_e *IStakedUSDe_Expecter) VestingAmount(ctx any, opts any, req any) *IStakedUSDe_VestingAmount_Call {
 	return &IStakedUSDe_VestingAmount_Call{Call: _e.mock.On("VestingAmount", ctx, opts, req)}
 }
 
-func (_c *IStakedUSDe_VestingAmount_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest)) *IStakedUSDe_VestingAmount_Call {
+func (_c *IStakedUSDe_VestingAmount_Call) Run(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest)) *IStakedUSDe_VestingAmount_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -3486,9 +3486,9 @@ func (_c *IStakedUSDe_VestingAmount_Call) Run(run func(ctx context.Context, opts
 		if args[1] != nil {
 			arg1 = args[1].(*bind.CallOptions)
 		}
-		var arg2 *ethena.StakedUSDeRequest
+		var arg2 *ethena.StakedVaultRequest
 		if args[2] != nil {
-			arg2 = args[2].(*ethena.StakedUSDeRequest)
+			arg2 = args[2].(*ethena.StakedVaultRequest)
 		}
 		run(
 			arg0,
@@ -3504,7 +3504,7 @@ func (_c *IStakedUSDe_VestingAmount_Call) Return(intParam *big.Int, err error) *
 	return _c
 }
 
-func (_c *IStakedUSDe_VestingAmount_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedUSDeRequest) (*big.Int, error)) *IStakedUSDe_VestingAmount_Call {
+func (_c *IStakedUSDe_VestingAmount_Call) RunAndReturn(run func(ctx context.Context, opts *bind.CallOptions, req *ethena.StakedVaultRequest) (*big.Int, error)) *IStakedUSDe_VestingAmount_Call {
 	_c.Call.Return(run)
 	return _c
 }

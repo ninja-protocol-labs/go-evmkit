@@ -129,7 +129,7 @@ func (s *StakedUSDeSuite) Test01ReadMethods() {
 	var head string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("head", &head)))
 	opts := bind.NewCallOptions().WithBlock(head)
-	req := NewStakedUSDeRequest(s.susde)
+	req := NewStakedVaultRequest(s.susde)
 	oneShare := big.NewInt(1_000_000_000_000_000_000)
 
 	asset, err := s.s.Asset(s.ctx, opts, erc4626.NewAssetRequest(s.susde))
@@ -233,7 +233,7 @@ func (s *StakedUSDeSuite) Test03CallsMapReverts() {
 	var head string
 	s.Require().NoError(s.client.Call(s.ctx, rpc.ETHBlockNumber("head", &head)))
 	opts := bind.NewCallOptions().WithFrom(s.actor).WithBlock(head)
-	duration, err := s.s.CooldownDuration(s.ctx, bind.NewCallOptions().WithBlock(head), NewStakedUSDeRequest(s.susde))
+	duration, err := s.s.CooldownDuration(s.ctx, bind.NewCallOptions().WithBlock(head), NewStakedVaultRequest(s.susde))
 	s.Require().NoError(err)
 
 	_, zeroErr := s.s.CallDeposit(s.ctx, opts, erc4626.NewDepositRequest(s.susde, big.NewInt(0), s.actor))
@@ -297,7 +297,7 @@ func (s *StakedUSDeSuite) Test05DepositWithoutAllowanceReverts() {
 }
 
 func (s *StakedUSDeSuite) Test06RedeemOverBalanceReverts() {
-	duration, err := s.s.CooldownDuration(s.ctx, nil, NewStakedUSDeRequest(s.susde))
+	duration, err := s.s.CooldownDuration(s.ctx, nil, NewStakedVaultRequest(s.susde))
 	s.Require().NoError(err)
 	shares, err := s.s.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(s.susde, s.actor))
 	s.Require().NoError(err)
@@ -317,7 +317,7 @@ func (s *StakedUSDeSuite) Test06RedeemOverBalanceReverts() {
 }
 
 func (s *StakedUSDeSuite) Test07ClosedExitPathReverts() {
-	duration, err := s.s.CooldownDuration(s.ctx, nil, NewStakedUSDeRequest(s.susde))
+	duration, err := s.s.CooldownDuration(s.ctx, nil, NewStakedVaultRequest(s.susde))
 	s.Require().NoError(err)
 
 	var signed core.Transaction
@@ -514,7 +514,7 @@ func (s *StakedUSDeSuite) Test12Mint() {
 }
 
 func (s *StakedUSDeSuite) Test13Withdraw() {
-	duration, err := s.s.CooldownDuration(s.ctx, nil, NewStakedUSDeRequest(s.susde))
+	duration, err := s.s.CooldownDuration(s.ctx, nil, NewStakedVaultRequest(s.susde))
 	s.Require().NoError(err)
 	if duration.Sign() != 0 {
 		s.T().Skipf("cooldown is %ss, so withdraw is closed", duration)
@@ -556,7 +556,7 @@ func (s *StakedUSDeSuite) Test13Withdraw() {
 }
 
 func (s *StakedUSDeSuite) Test14ExitRest() {
-	duration, err := s.s.CooldownDuration(s.ctx, nil, NewStakedUSDeRequest(s.susde))
+	duration, err := s.s.CooldownDuration(s.ctx, nil, NewStakedVaultRequest(s.susde))
 	s.Require().NoError(err)
 	shares, err := s.s.BalanceOf(s.ctx, nil, erc20.NewBalanceOfRequest(s.susde, s.actor))
 	s.Require().NoError(err)

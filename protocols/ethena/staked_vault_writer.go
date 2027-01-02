@@ -11,10 +11,10 @@ import (
 	"github.com/ninja-protocol-labs/go-evmkit/standards/erc4626"
 )
 
-var _ IStakedUSDeWriter = (*StakedUSDeWriter)(nil)
+var _ IStakedVaultWriter = (*StakedVaultWriter)(nil)
 
-// IStakedUSDeWriter sends the sUSDe deposits, withdrawals and cooldowns with Ethena error mapping; rewarder and admin calls are left out.
-type IStakedUSDeWriter interface {
+// IStakedVaultWriter sends the sUSDe and sENA deposits, withdrawals and cooldowns with Ethena error mapping; rewarder and admin calls are left out.
+type IStakedVaultWriter interface {
 	Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error)
 	Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error)
 	Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error)
@@ -24,20 +24,20 @@ type IStakedUSDeWriter interface {
 	Unstake(ctx context.Context, opts *bind.TransactOptions, req *UnstakeRequest) (core.Transaction, error)
 }
 
-// StakedUSDeWriter signs and sends sUSDe transactions over a Client.
-type StakedUSDeWriter struct {
+// StakedVaultWriter signs and sends sUSDe and sENA transactions over a Client.
+type StakedVaultWriter struct {
 	c rpc.Client
 }
 
-// NewStakedUSDeWriter returns a StakedUSDeWriter sending transactions via c.
-func NewStakedUSDeWriter(c rpc.Client) *StakedUSDeWriter {
-	return &StakedUSDeWriter{
+// NewStakedVaultWriter returns a StakedVaultWriter sending transactions via c.
+func NewStakedVaultWriter(c rpc.Client) *StakedVaultWriter {
+	return &StakedVaultWriter{
 		c: c,
 	}
 }
 
-// Deposit sends deposit(assets, receiver) on req.Contract, pulling req.Assets USDe from the signer, which must have approved req.Contract.
-func (w *StakedUSDeWriter) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error) {
+// Deposit sends deposit(assets, receiver) on req.Contract, pulling req.Assets of the asset from the signer, which must have approved req.Contract.
+func (w *StakedVaultWriter) Deposit(ctx context.Context, opts *bind.TransactOptions, req *erc4626.DepositRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: deposit: %w", err)
 	}
@@ -59,8 +59,8 @@ func (w *StakedUSDeWriter) Deposit(ctx context.Context, opts *bind.TransactOptio
 	return signed, nil
 }
 
-// Mint sends mint(shares, receiver) on req.Contract, pulling the USDe cost from the signer, which must have approved req.Contract.
-func (w *StakedUSDeWriter) Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error) {
+// Mint sends mint(shares, receiver) on req.Contract, pulling the asset cost from the signer, which must have approved req.Contract.
+func (w *StakedVaultWriter) Mint(ctx context.Context, opts *bind.TransactOptions, req *erc4626.MintRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: mint: %w", err)
 	}
@@ -83,7 +83,7 @@ func (w *StakedUSDeWriter) Mint(ctx context.Context, opts *bind.TransactOptions,
 }
 
 // Withdraw sends withdraw(assets, receiver, owner) on req.Contract, which only works while the cooldown duration is zero.
-func (w *StakedUSDeWriter) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error) {
+func (w *StakedVaultWriter) Withdraw(ctx context.Context, opts *bind.TransactOptions, req *erc4626.WithdrawRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: withdraw: %w", err)
 	}
@@ -106,7 +106,7 @@ func (w *StakedUSDeWriter) Withdraw(ctx context.Context, opts *bind.TransactOpti
 }
 
 // Redeem sends redeem(shares, receiver, owner) on req.Contract, which only works while the cooldown duration is zero.
-func (w *StakedUSDeWriter) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error) {
+func (w *StakedVaultWriter) Redeem(ctx context.Context, opts *bind.TransactOptions, req *erc4626.RedeemRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: redeem: %w", err)
 	}
@@ -129,7 +129,7 @@ func (w *StakedUSDeWriter) Redeem(ctx context.Context, opts *bind.TransactOption
 }
 
 // CooldownAssets sends cooldownAssets(assets) on req.Contract, burning the signer's shares worth req.Assets into its cooldown and restarting the cooldown end for the whole amount.
-func (w *StakedUSDeWriter) CooldownAssets(ctx context.Context, opts *bind.TransactOptions, req *CooldownAssetsRequest) (core.Transaction, error) {
+func (w *StakedVaultWriter) CooldownAssets(ctx context.Context, opts *bind.TransactOptions, req *CooldownAssetsRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: cooldownAssets: %w", err)
 	}
@@ -151,8 +151,8 @@ func (w *StakedUSDeWriter) CooldownAssets(ctx context.Context, opts *bind.Transa
 	return signed, nil
 }
 
-// CooldownShares sends cooldownShares(shares) on req.Contract, burning req.Shares of the signer's sUSDe into its cooldown and restarting the cooldown end for the whole amount.
-func (w *StakedUSDeWriter) CooldownShares(ctx context.Context, opts *bind.TransactOptions, req *CooldownSharesRequest) (core.Transaction, error) {
+// CooldownShares sends cooldownShares(shares) on req.Contract, burning req.Shares of the signer's vault shares into its cooldown and restarting the cooldown end for the whole amount.
+func (w *StakedVaultWriter) CooldownShares(ctx context.Context, opts *bind.TransactOptions, req *CooldownSharesRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: cooldownShares: %w", err)
 	}
@@ -175,7 +175,7 @@ func (w *StakedUSDeWriter) CooldownShares(ctx context.Context, opts *bind.Transa
 }
 
 // Unstake sends unstake(receiver) on req.Contract, paying the signer's whole cooldown to req.Receiver once it has ended or the cooldown duration is zero.
-func (w *StakedUSDeWriter) Unstake(ctx context.Context, opts *bind.TransactOptions, req *UnstakeRequest) (core.Transaction, error) {
+func (w *StakedVaultWriter) Unstake(ctx context.Context, opts *bind.TransactOptions, req *UnstakeRequest) (core.Transaction, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("ethena: unstake: %w", err)
 	}
