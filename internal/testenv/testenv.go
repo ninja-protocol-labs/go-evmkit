@@ -130,6 +130,7 @@ type ProtocolAddressBook struct {
 	BSC        BSCAddressBook
 	Polygon    PolygonAddressBook
 	Benqi      BenqiAddressBook
+	Monad      MonadAddressBook
 	Arbitrum   ArbitrumAddressBook
 	Optimism   OptimismAddressBook
 	ENS        ENSAddressBook
@@ -277,6 +278,11 @@ type PolygonAddressBook struct {
 // BenqiAddressBook holds the Benqi liquid staking token, whose sAVAX shares redeem for AVAX after a cooldown.
 type BenqiAddressBook struct {
 	SAVAX string
+}
+
+// MonadAddressBook holds the Monad staking precompile, where delegators stake MON with validators by ID.
+type MonadAddressBook struct {
+	Staking string
 }
 
 type OptimismAddressBook struct {

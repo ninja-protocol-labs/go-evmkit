@@ -1,0 +1,35 @@
+{
+  "sources": [
+    {
+      "name": "monad-std",
+      "repo": "https://github.com/category-labs/monad-std",
+      "ref": "main",
+      "commit": "2e79c40ec7089f51a1a2c9773ae02e6290da546d",
+      "root": "src",
+      "path": "monad-std/src",
+      "note": "MIT; IMonadStaking, the Solidity interface of the staking precompile at 0x0000000000000000000000000000000000001000, which has no deployed bytecode to compare, so the declarations were checked against the ABI solc 0.8.30 emits for it; its revert messages come from category-labs/monad at fb6e8355ee1549e4c674af66494e0c45dff54eb9 (category/execution/monad/staking/util/staking_error.cpp)"
+    }
+  ],
+  "rewrites": [],
+  "compiler": {
+    "remappings": [],
+    "profiles": [
+      {
+        "name": "monad-std",
+        "solc": "0.8.30",
+        "evm": "prague",
+        "optimizerRuns": 200,
+        "viaIR": false,
+        "bytecodeHash": "ipfs"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "monad-std/src/interfaces/IMonadStaking.sol",
+      "source": "monad-std",
+      "sha256": "b087f79aff7e0c1542a906cab188c15c6c7e28845431e430d50842c2972424a8",
+      "rewritten": false
+    }
+  ]
+}
