@@ -131,6 +131,7 @@ type ProtocolAddressBook struct {
 	Polygon    PolygonAddressBook
 	Benqi      BenqiAddressBook
 	Monad      MonadAddressBook
+	Kinetiq    KinetiqAddressBook
 	Arbitrum   ArbitrumAddressBook
 	Optimism   OptimismAddressBook
 	ENS        ENSAddressBook
@@ -283,6 +284,11 @@ type BenqiAddressBook struct {
 // MonadAddressBook holds the Monad staking precompile, where delegators stake MON with validators by ID.
 type MonadAddressBook struct {
 	Staking string
+}
+
+// KinetiqAddressBook holds the Kinetiq StakingManager, which points to kHYPE, its StakingAccountant and the InstantUnstakePool.
+type KinetiqAddressBook struct {
+	StakingManager string
 }
 
 type OptimismAddressBook struct {
