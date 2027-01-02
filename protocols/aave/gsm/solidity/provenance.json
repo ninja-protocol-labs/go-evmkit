@@ -1,0 +1,370 @@
+{
+  "sources": [
+    {
+      "name": "gsm-ethereum",
+      "chainId": 1,
+      "address": "0x31fe806ead0a800e68627aa49bab478d20a28788",
+      "match": "match",
+      "root": "sources",
+      "path": "gsm-ethereum",
+      "profile": "gsm-ethereum",
+      "note": "BUSL-1.1 (Aave GHO GSM), MIT (OpenZeppelin v4.8, BGD solidity-utils), LGPL-3.0 (Gnosis GPv2SafeERC20); Gsm4626 behind the Ethereum USDT GSM 0x882285E62656b9623AF136Ce3078c6BdCc33F5E3, from its Sourcify match; the USDC GSM implementation 0x320be97b4d10b6d20a05cae53a479fa2a0187e8e has identical sources"
+    },
+    {
+      "name": "gsm-l2",
+      "chainId": 42161,
+      "address": "0x4fc4f042603657a0f01c94ec10ef76505cb7d801",
+      "match": "match",
+      "root": "sources",
+      "path": "gsm-l2",
+      "profile": "gsm-l2",
+      "note": "BUSL-1.1 (Aave GHO GSM), MIT (OpenZeppelin v5, BGD solidity-utils), LGPL-3.0 (Gnosis GPv2SafeERC20); Gsm4626 behind the Arbitrum USDC GSM 0x1aEe7A618B0CC687cCED9aB796e464062f1508CA, from its Sourcify match; the same logic as gsm-ethereum on OpenZeppelin v5, as on Monad"
+    }
+  ],
+  "compiler": {
+    "remappings": [
+      "gsm-ethereum/:forge-std/=gsm-ethereum/lib/forge-std/src/",
+      "gsm-ethereum/:aave-v3-origin/=gsm-ethereum/lib/aave-v3-origin/src/",
+      "gsm-ethereum/:aave-v3-origin-tests/=gsm-ethereum/lib/aave-v3-origin/tests/",
+      "gsm-ethereum/:solidity-utils/=gsm-ethereum/lib/aave-v3-origin/lib/solidity-utils/src/",
+      "gsm-ethereum/:@openzeppelin/contracts-upgradeable/=gsm-ethereum/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/contracts/",
+      "gsm-ethereum/:@openzeppelin/contracts/=gsm-ethereum/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/",
+      "gsm-ethereum/:ds-test/=gsm-ethereum/lib/aave-v3-origin/lib/forge-std/lib/ds-test/src/",
+      "gsm-ethereum/:erc4626-tests/=gsm-ethereum/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/erc4626-tests/",
+      "gsm-ethereum/:halmos-cheatcodes/=gsm-ethereum/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/halmos-cheatcodes/src/",
+      "gsm-ethereum/:openzeppelin-contracts-upgradeable/=gsm-ethereum/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/",
+      "gsm-ethereum/:openzeppelin-contracts/=gsm-ethereum/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/",
+      "gsm-ethereum/:src/=gsm-ethereum/src/",
+      "gsm-l2/:@openzeppelin/contracts/=gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/",
+      "gsm-l2/:aave-address-book/=gsm-l2/lib/aave-address-book/src/",
+      "gsm-l2/:gho-origin/=gsm-l2/lib/gho-origin/src/",
+      "gsm-l2/lib/gho-origin/:src/contracts/=gsm-l2/lib/gho-origin/src/contracts/",
+      "gsm-l2/lib/gho-origin/:src/deployments/=gsm-l2/lib/gho-origin/src/deployments/",
+      "gsm-l2/:gho-origin-tests/=gsm-l2/lib/gho-origin/tests/",
+      "gsm-l2/:openzeppelin-foundry-upgrades/=gsm-l2/lib/openzeppelin-foundry-upgrades/src/",
+      "gsm-l2/:solidity-utils/=gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/src/",
+      "gsm-l2/:aave-v3-origin/=gsm-l2/lib/aave-address-book/lib/aave-v3-origin/src/",
+      "gsm-l2/:openzeppelin-contracts/=gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/",
+      "gsm-l2/:@openzeppelin/contracts-upgradeable/=gsm-l2/lib/gho-origin/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/contracts/",
+      "gsm-l2/:aave-v3-origin-tests/=gsm-l2/lib/gho-origin/lib/aave-v3-origin/tests/",
+      "gsm-l2/:aave-v4/=gsm-l2/lib/aave-address-book/lib/aave-v4/src/",
+      "gsm-l2/:ds-test/=gsm-l2/lib/gho-origin/lib/aave-v3-origin/lib/forge-std/lib/ds-test/src/",
+      "gsm-l2/:erc4626-tests/=gsm-l2/lib/gho-origin/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/erc4626-tests/",
+      "gsm-l2/:forge-std/=gsm-l2/lib/forge-std/src/",
+      "gsm-l2/:halmos-cheatcodes/=gsm-l2/lib/gho-origin/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/halmos-cheatcodes/src/",
+      "gsm-l2/:openzeppelin-contracts-upgradeable/=gsm-l2/lib/gho-origin/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/",
+      "gsm-l2/lib/aave-v4/:src/=gsm-l2/lib/aave-address-book/lib/aave-v4/src/",
+      "gsm-l2/:src/=gsm-l2/src/"
+    ],
+    "profiles": [
+      {
+        "name": "gsm-ethereum",
+        "solc": "0.8.22",
+        "evm": "paris",
+        "optimizerRuns": 200,
+        "viaIR": false,
+        "bytecodeHash": "none"
+      },
+      {
+        "name": "gsm-l2",
+        "solc": "0.8.27",
+        "evm": "cancun",
+        "optimizerRuns": 200,
+        "viaIR": false,
+        "bytecodeHash": "none"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "gsm-ethereum/lib/aave-v3-origin/src/contracts/dependencies/gnosis/contracts/GPv2SafeERC20.sol",
+      "source": "gsm-ethereum",
+      "sha256": "31a6134ce74085ebba8223c2f6780bcf6c93a90fcfd6c6c02648e377421b1870"
+    },
+    {
+      "path": "gsm-ethereum/lib/aave-v3-origin/src/contracts/dependencies/openzeppelin/contracts/IERC20.sol",
+      "source": "gsm-ethereum",
+      "sha256": "97aad61672b2315121ea4bc75924e0d9c3ba8db260dc79a2d025910faaf4d7ab"
+    },
+    {
+      "path": "gsm-ethereum/lib/aave-v3-origin/src/contracts/misc/aave-upgradeability/VersionedInitializable.sol",
+      "source": "gsm-ethereum",
+      "sha256": "a689fd6efe67e9b595d4401c5366f406a7677a1d94bc18f3fa0972fa66a3ca43"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/access/AccessControl.sol",
+      "source": "gsm-ethereum",
+      "sha256": "86908de632a9fbffc04a94fa27bd320c304a47072a85de02293e08f1724934fb"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/access/IAccessControl.sol",
+      "source": "gsm-ethereum",
+      "sha256": "d03c1257f2094da6c86efa7aa09c1c07ebd33dd31046480c5097bc2542140e45"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/interfaces/IERC1271.sol",
+      "source": "gsm-ethereum",
+      "sha256": "c981ecaf1c2ec77e3e47f146306d7e99c669b5e733b0adcfd3436c7f6a7a46b6"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol",
+      "source": "gsm-ethereum",
+      "sha256": "94f23e4af51a18c2269b355b8c7cf4db8003d075c9c541019eb8dcf4122864d5"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/utils/Address.sol",
+      "source": "gsm-ethereum",
+      "sha256": "8160a4242e8a7d487d940814e5279d934e81f0436689132a4e73394bab084a6d"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/utils/Context.sol",
+      "source": "gsm-ethereum",
+      "sha256": "1458c260d010a08e4c20a4a517882259a23a4baa0b5bd9add9fb6d6a1549814a"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/utils/Strings.sol",
+      "source": "gsm-ethereum",
+      "sha256": "f81f11dca62dcd3e0895e680559676f4ba4f2e12a36bb0291d7ecbb6b983141f"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/utils/cryptography/ECDSA.sol",
+      "source": "gsm-ethereum",
+      "sha256": "d18195404f37ee86b44cfb01858b76ac0d4d17b77328fa82895ee893718cb0c2"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+      "source": "gsm-ethereum",
+      "sha256": "8e8907de613172eb24cb7c8c6ae34381bfe5aa38d9998e27d3065e3a711390c0"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/utils/cryptography/SignatureChecker.sol",
+      "source": "gsm-ethereum",
+      "sha256": "bd42ea240156375aebfa9ff10bc4590cb540cef5830416eea408b0fa1236aed8"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/utils/introspection/ERC165.sol",
+      "source": "gsm-ethereum",
+      "sha256": "8806a632d7b656cadb8133ff8f2acae4405b3a64d8709d93b0fa6a216a8a6154"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/utils/introspection/IERC165.sol",
+      "source": "gsm-ethereum",
+      "sha256": "701e025d13ec6be09ae892eb029cd83b3064325801d73654847a5fb11c58b1e5"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/utils/math/Math.sol",
+      "source": "gsm-ethereum",
+      "sha256": "8059d642ec219d0b9b62fbc76912079529cf494cac988abe5e371f1168b29b0f"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/dependencies/openzeppelin-contracts/contracts/utils/math/SafeCast.sol",
+      "source": "gsm-ethereum",
+      "sha256": "a5dab332e2caa1db5aae709693e59431132aa720528d0245a647dde6e93d7436"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/facilitators/gsm/Gsm.sol",
+      "source": "gsm-ethereum",
+      "sha256": "01f5803af464aab1bf7fd1ac6995008c514831c8f9a6901bfc91ed2ad0a22a62"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/facilitators/gsm/Gsm4626.sol",
+      "source": "gsm-ethereum",
+      "sha256": "96d9a3a6af8009456a4daf6f739827acb011c67cdec3bc8132495067d76ccdd1"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/facilitators/gsm/feeStrategy/interfaces/IGsmFeeStrategy.sol",
+      "source": "gsm-ethereum",
+      "sha256": "b2e85079600b6e8cd4c4bbcff6e29ff9bdb0d631ad9a846cbdadb6fa8c047b14"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/facilitators/gsm/interfaces/IGhoReserve.sol",
+      "source": "gsm-ethereum",
+      "sha256": "9bbda53fd5e1c17b5d2b30aafeed54099fc868f3dcff7009c51353bfd3a81c5a"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/facilitators/gsm/interfaces/IGsm.sol",
+      "source": "gsm-ethereum",
+      "sha256": "42db598d4712c4560445ae02e4035e0035ce607e29f8ad25649918019c4a32c4"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/facilitators/gsm/interfaces/IGsm4626.sol",
+      "source": "gsm-ethereum",
+      "sha256": "c8e46aa573385afbca58fe3b1dfdacd2bf5305fb6068c28b72e0642b4d6fab5a"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/facilitators/gsm/priceStrategy/interfaces/IGsmPriceStrategy.sol",
+      "source": "gsm-ethereum",
+      "sha256": "40ad95e0012a2014fa5dbe41d12b40440d831f1f90399fb5ae655714538a4a26"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/gho/interfaces/IGhoFacilitator.sol",
+      "source": "gsm-ethereum",
+      "sha256": "4bf610df00827208b985fc3b736f43fbef45ed54567cad0a1b33ecc27f2b2864"
+    },
+    {
+      "path": "gsm-ethereum/src/contracts/gho/interfaces/IGhoToken.sol",
+      "source": "gsm-ethereum",
+      "sha256": "3949a55f8390a722b48ccfa7bad74d9bd7f34d320511254bf56ede616e2149a3"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/access/AccessControl.sol",
+      "source": "gsm-l2",
+      "sha256": "1086a1ad3788972b885ff3f209da510615dde6214d46b29e1cd2a4924f66c06d"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/access/IAccessControl.sol",
+      "source": "gsm-l2",
+      "sha256": "c112f5c86fdc4e862f88d4f5694530342320923ebd5b5e7d9d8493550d337c2d"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/interfaces/IERC1271.sol",
+      "source": "gsm-l2",
+      "sha256": "599887e85d375f463f30e3c4cf139ea541e73c7b3535eb040da5e8d8145a4f14"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/interfaces/IERC5267.sol",
+      "source": "gsm-l2",
+      "sha256": "efd1ebd1e04b6ef9c3b8781a097588f83da954323f438d54a71dc06508e6c7b8"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol",
+      "source": "gsm-l2",
+      "sha256": "30edf7394bab78d48b7db3a059248e1ea7c2c77d2ec0e37a13bb91415aafbe5a"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/Context.sol",
+      "source": "gsm-l2",
+      "sha256": "847fda5460fee70f56f4200f59b82ae622bb03c79c77e67af010e31b7e2cc5b6"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/Panic.sol",
+      "source": "gsm-l2",
+      "sha256": "270fc8401c1a13fae6a7a4a2dd6e381b95d658896701e51f0d3e2688acab3dec"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/ShortStrings.sol",
+      "source": "gsm-l2",
+      "sha256": "c5970e9c77c9a797941fcb9ab8c9a5d0b1227c610a919ee8a04ba061e6881873"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/StorageSlot.sol",
+      "source": "gsm-l2",
+      "sha256": "75704538dcb223239280c6726d9a31cf769a7816718517c997fc7d63bdb70778"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/Strings.sol",
+      "source": "gsm-l2",
+      "sha256": "27ab8a578913671cdda422a97e96c2239157be7a7c2cfb6d042ddd6963f200f9"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/cryptography/ECDSA.sol",
+      "source": "gsm-l2",
+      "sha256": "0964ddd02f4a7a8cf9ba130e3aeead588ca3d425d5bc13cc4221358c69108ed0"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol",
+      "source": "gsm-l2",
+      "sha256": "e7f41ef62494c6c26ddaaac0f2790fa365b635e7c5aaacbeafba3067574e38d7"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/cryptography/MessageHashUtils.sol",
+      "source": "gsm-l2",
+      "sha256": "93e4c09f9c65d37a14d796601b67a67fc918e16957a6328261f8635e136adf76"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/cryptography/SignatureChecker.sol",
+      "source": "gsm-l2",
+      "sha256": "37a06b31bce546a771a6450bdccf8f88ab3fef1d91e1aa5a2e10324cbbd9b2f0"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/introspection/ERC165.sol",
+      "source": "gsm-l2",
+      "sha256": "7fdc4dc9e3872f6a4c1ec9cfa9583a1fc18ccd7a416397a6e698bd5bbf92f32b"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/introspection/IERC165.sol",
+      "source": "gsm-l2",
+      "sha256": "7c5c3f98ab876991e7dd34b84d41137e836306eb9f36f6386a631f5be3f5d6d4"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/math/Math.sol",
+      "source": "gsm-l2",
+      "sha256": "68cf79a637995d5ed243c4a5856b42a5e134ee8786a05034e24d75927fc40ebc"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/math/SafeCast.sol",
+      "source": "gsm-l2",
+      "sha256": "9769274bf53f26a7c7896c526ea1980dc9bea5bf5c2a5fd04870008c4afc1de9"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/lib/solidity-utils/lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/contracts/utils/math/SignedMath.sol",
+      "source": "gsm-l2",
+      "sha256": "1ed50b1056af886752f0fb48a0165d381e69bb4a4b18b893b066dc144a7e08d7"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/src/contracts/dependencies/gnosis/contracts/GPv2SafeERC20.sol",
+      "source": "gsm-l2",
+      "sha256": "f0ad28730616718a0d86eaebdaf1935ebdafcbf0fb4df4385cfac07c4515c02c"
+    },
+    {
+      "path": "gsm-l2/lib/aave-address-book/lib/aave-v3-origin/src/contracts/misc/aave-upgradeability/VersionedInitializable.sol",
+      "source": "gsm-l2",
+      "sha256": "e948550a169e8060c75a55f9c003b80b7db4fbb6715723caa24be6f022f57ba3"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/facilitators/gsm/Gsm.sol",
+      "source": "gsm-l2",
+      "sha256": "4b51b4adb299da73dec73749db6d76defd75fd789058e68c82b472e4b34bb5f2"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/facilitators/gsm/Gsm4626.sol",
+      "source": "gsm-l2",
+      "sha256": "5e063cd9ddd4fee3edb0efb878a7e5c2a0c57939c166882e1c4ed5d6e8f70d29"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/facilitators/gsm/feeStrategy/interfaces/IGsmFeeStrategy.sol",
+      "source": "gsm-l2",
+      "sha256": "b2e85079600b6e8cd4c4bbcff6e29ff9bdb0d631ad9a846cbdadb6fa8c047b14"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/facilitators/gsm/interfaces/IGhoReserve.sol",
+      "source": "gsm-l2",
+      "sha256": "f06e40b5f2910e731d99659bb413a6e3e4071c0f12aeda6203143567501ccfb1"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/facilitators/gsm/interfaces/IGsm.sol",
+      "source": "gsm-l2",
+      "sha256": "4833c3e5c5260b5ee3f1afff7949d02055dfff30671000b9bf23328a021b06f3"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/facilitators/gsm/interfaces/IGsm4626.sol",
+      "source": "gsm-l2",
+      "sha256": "c8e46aa573385afbca58fe3b1dfdacd2bf5305fb6068c28b72e0642b4d6fab5a"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/facilitators/gsm/priceStrategy/interfaces/IGsmPriceStrategy.sol",
+      "source": "gsm-l2",
+      "sha256": "40ad95e0012a2014fa5dbe41d12b40440d831f1f90399fb5ae655714538a4a26"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/gho/dependencies/openzeppelin-contracts/contracts/access/IAccessControl.sol",
+      "source": "gsm-l2",
+      "sha256": "d03c1257f2094da6c86efa7aa09c1c07ebd33dd31046480c5097bc2542140e45"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/gho/dependencies/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol",
+      "source": "gsm-l2",
+      "sha256": "94f23e4af51a18c2269b355b8c7cf4db8003d075c9c541019eb8dcf4122864d5"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/gho/interfaces/IGhoFacilitator.sol",
+      "source": "gsm-l2",
+      "sha256": "4bf610df00827208b985fc3b736f43fbef45ed54567cad0a1b33ecc27f2b2864"
+    },
+    {
+      "path": "gsm-l2/lib/gho-origin/src/contracts/gho/interfaces/IGhoToken.sol",
+      "source": "gsm-l2",
+      "sha256": "8e5b602b0970976dba0bca242e0340d292a0807a773a5fd31beead493396b7d5"
+    }
+  ]
+}
