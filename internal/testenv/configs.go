@@ -163,6 +163,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -367,6 +370,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
+					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -578,6 +584,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -783,6 +792,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -964,6 +976,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "0x0000000000000000000000000000000000002002",
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1144,6 +1159,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
+					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1447,6 +1465,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "0x5e3Ef299fDDf15eAa0432E6e66473ace8c13D908",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1628,6 +1649,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1808,6 +1832,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
+					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2007,6 +2034,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2187,6 +2217,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
+					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2369,6 +2402,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2549,6 +2585,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
+					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2736,6 +2775,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2905,6 +2947,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3073,6 +3118,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
+					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3270,6 +3318,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3439,6 +3490,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "0x0000000000000000000000000000000000002002",
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3607,6 +3661,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
+					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3794,6 +3851,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "0x4AE8f648B1Ec892B6cc68C89cc088583964d08bE",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3963,6 +4023,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4131,6 +4194,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
+					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4316,6 +4382,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4484,6 +4553,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
+					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4654,6 +4726,9 @@ var configs = map[NetworkType]map[Network]Config{
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
 					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -4822,6 +4897,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					BSC: BSCAddressBook{
 						StakeHub: "", // Not supported
+					},
+					Polygon: PolygonAddressBook{
+						StakeManager: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
