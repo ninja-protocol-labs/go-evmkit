@@ -169,6 +169,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -379,6 +382,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
+					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -596,6 +602,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE",
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -807,6 +816,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -994,6 +1006,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1180,6 +1195,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
+					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1489,6 +1507,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1676,6 +1697,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1862,6 +1886,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
+					},
+					Monad: MonadAddressBook{
+						Staking: "0x0000000000000000000000000000000000001000",
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2067,6 +2094,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2253,6 +2283,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
+					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2441,6 +2474,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2627,6 +2663,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
+					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2820,6 +2859,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2995,6 +3037,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3169,6 +3214,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
+					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3372,6 +3420,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3547,6 +3598,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3721,6 +3775,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
+					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3914,6 +3971,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4089,6 +4149,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4263,6 +4326,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
+					},
+					Monad: MonadAddressBook{
+						Staking: "0x0000000000000000000000000000000000001000",
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4454,6 +4520,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4628,6 +4697,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
+					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4804,6 +4876,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
 					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -4978,6 +5053,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Benqi: BenqiAddressBook{
 						SAVAX: "", // Not supported
+					},
+					Monad: MonadAddressBook{
+						Staking: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported

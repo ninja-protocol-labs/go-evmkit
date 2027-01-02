@@ -155,6 +155,10 @@ packages:
     config:
       all: true
       filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/monad/staking:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
   github.com/ninja-protocol-labs/go-evmkit/protocols/morpho:
     config:
       all: true
