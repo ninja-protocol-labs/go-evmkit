@@ -135,6 +135,7 @@ type ProtocolAddressBook struct {
 type AaveAddressBook struct {
 	SafetyModule AaveSafetyModuleAddressBook
 	Umbrella     AaveUmbrellaAddressBook
+	SGho         AaveSGhoAddressBook
 	V3           AaveV3AddressBook
 	V3Markets    []AaveV3AddressBook
 	V4           []AaveV4AddressBook
@@ -153,6 +154,12 @@ type AaveUmbrellaAddressBook struct {
 	BatchHelper       string
 	StkWETH           string
 	StkUSDC           string
+}
+
+// AaveSGhoAddressBook holds the GHO token and its sGHO savings vault.
+type AaveSGhoAddressBook struct {
+	GHO  string
+	SGho string
 }
 
 type AaveV3AddressBook struct {

@@ -119,6 +119,10 @@ packages:
     config:
       all: true
       filename: "{{.InterfaceName | lower}}.go"
+  github.com/ninja-protocol-labs/go-evmkit/protocols/aave/sgho:
+    config:
+      all: true
+      filename: "{{.InterfaceName | lower}}.go"
   github.com/ninja-protocol-labs/go-evmkit/protocols/aave/umbrella:
     config:
       all: true
