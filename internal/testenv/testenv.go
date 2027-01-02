@@ -127,6 +127,7 @@ type ProtocolAddressBook struct {
 	Ethena     EthenaAddressBook
 	RocketPool RocketPoolAddressBook
 	EtherFi    EtherFiAddressBook
+	BSC        BSCAddressBook
 	Arbitrum   ArbitrumAddressBook
 	Optimism   OptimismAddressBook
 	ENS        ENSAddressBook
@@ -259,6 +260,11 @@ type EtherFiAddressBook struct {
 
 type ArbitrumAddressBook struct {
 	NodeInterface string
+}
+
+// BSCAddressBook holds the StakeHub system contract, which lists each validator's StakeCredit.
+type BSCAddressBook struct {
+	StakeHub string
 }
 
 type OptimismAddressBook struct {

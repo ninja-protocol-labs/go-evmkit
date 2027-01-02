@@ -65,7 +65,7 @@ func FuzzSwapWithSigRoundTrip(f *testing.F) {
 // go test -run '^$' -fuzz '^FuzzWithSigSignRecovers$' -fuzztime=10s ./protocols/aave/gsm
 func FuzzWithSigSignRecovers(f *testing.F) {
 	f.Add([]byte{0x5a, 0xfe}, []byte{0x0f, 0x42, 0x40}, uint64(0), uint64(1800000000), uint64(1), false)
-	f.Add([]byte{0x01}, []byte{}, uint64(1<<63), uint64(0), uint64(42161), true)
+	f.Add([]byte{0x01}, []byte{}, uint64(1)<<63, uint64(0), uint64(42161), true)
 	f.Add(make([]byte, 32), make([]byte, 32), uint64(7), uint64(1), uint64(143), false)
 
 	f.Fuzz(func(t *testing.T, keyRaw, amountRaw []byte, nonce, deadline, chainID uint64, sell bool) {

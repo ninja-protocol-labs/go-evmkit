@@ -160,6 +160,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -361,6 +364,9 @@ var configs = map[NetworkType]map[Network]Config{
 						EETH:               "", // Not supported
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
+					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -569,6 +575,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -771,6 +780,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -949,6 +961,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "0x0000000000000000000000000000000000002002",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1126,6 +1141,9 @@ var configs = map[NetworkType]map[Network]Config{
 						EETH:               "", // Not supported
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
+					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1426,6 +1444,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "0xCd5fE23C85820F7B72D0926FC9b05b43E359b7ee",
 						WithdrawRequestNFT: "0x7d5706f6ef3F89B3951E23e557CDFBC3239D4E2c",
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1604,6 +1625,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1781,6 +1805,9 @@ var configs = map[NetworkType]map[Network]Config{
 						EETH:               "", // Not supported
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
+					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1977,6 +2004,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2154,6 +2184,9 @@ var configs = map[NetworkType]map[Network]Config{
 						EETH:               "", // Not supported
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
+					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2333,6 +2366,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2510,6 +2546,9 @@ var configs = map[NetworkType]map[Network]Config{
 						EETH:               "", // Not supported
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
+					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2694,6 +2733,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2860,6 +2902,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3025,6 +3070,9 @@ var configs = map[NetworkType]map[Network]Config{
 						EETH:               "", // Not supported
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
+					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3219,6 +3267,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3385,6 +3436,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "0x0000000000000000000000000000000000002002",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3550,6 +3604,9 @@ var configs = map[NetworkType]map[Network]Config{
 						EETH:               "", // Not supported
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
+					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3734,6 +3791,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3900,6 +3960,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4065,6 +4128,9 @@ var configs = map[NetworkType]map[Network]Config{
 						EETH:               "", // Not supported
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
+					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4247,6 +4313,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4412,6 +4481,9 @@ var configs = map[NetworkType]map[Network]Config{
 						EETH:               "", // Not supported
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
+					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4579,6 +4651,9 @@ var configs = map[NetworkType]map[Network]Config{
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
 					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -4744,6 +4819,9 @@ var configs = map[NetworkType]map[Network]Config{
 						EETH:               "", // Not supported
 						WeETH:              "", // Not supported
 						WithdrawRequestNFT: "", // Not supported
+					},
+					BSC: BSCAddressBook{
+						StakeHub: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported

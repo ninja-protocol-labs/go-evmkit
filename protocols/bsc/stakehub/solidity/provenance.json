@@ -1,0 +1,174 @@
+{
+  "sources": [
+    {
+      "name": "bsc-genesis-contract",
+      "chainId": 56,
+      "address": "0x0000000000000000000000000000000000002002",
+      "match": "match",
+      "root": "sources",
+      "path": "bsc-genesis-contract",
+      "profile": "bsc-genesis-contract",
+      "note": "GPL-3.0-or-later (bnb-chain/bsc-genesis-contract v1.2.6, commit 041881a02475638b19f3d840871b7621cdebd8f8, with its @openzeppelin imports rewritten to relative lib/ paths), MIT (OpenZeppelin contracts and contracts-upgradeable 4.9.6); rebuilt runtime matches BSC mainnet StakeHub 0x...2002 and StakeCredit 0x...2003 and testnet StakeCredit exactly; testnet StakeHub matches after the scripts/generate.py testnet() patch, which only changes initialize() constants (maxElectedValidators 9, felonyJailTime 5 days, protector 0x30151DA466EC8AB345BEF3d6983023E050fb0673)"
+    }
+  ],
+  "compiler": {
+    "remappings": [],
+    "profiles": [
+      {
+        "name": "bsc-genesis-contract",
+        "solc": "0.8.17",
+        "evm": "london",
+        "optimizerRuns": 200,
+        "viaIR": false,
+        "bytecodeHash": "none"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "bsc-genesis-contract/contracts/StakeCredit.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "508870923098540a5f532b14bc96c5ecfbec2ea7bf733d6424586eca5f4d1d47"
+    },
+    {
+      "path": "bsc-genesis-contract/contracts/StakeHub.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "cd1fca43adb95e3af244f2e30571c15557f3d89560fe44d480b2733c24e91370"
+    },
+    {
+      "path": "bsc-genesis-contract/contracts/SystemV2.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "e463b43c58f9b5f00ffaac74a77b1c1017972e9c137131e63a7a56e104269929"
+    },
+    {
+      "path": "bsc-genesis-contract/contracts/extension/Protectable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "d2071bd4db0c3f52b7728b07dcd704c9fb1f0714fe3d0c1ef3948adfff925518"
+    },
+    {
+      "path": "bsc-genesis-contract/contracts/interface/0.8.x/IBSCValidatorSet.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "10ac8903e7d8baaec252f4d690fc6c3c5349b6360e253d8d28ba03f7995ad72f"
+    },
+    {
+      "path": "bsc-genesis-contract/contracts/interface/0.8.x/IGovToken.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "5b374be271f3634b659a3f323c33ea017689390b1af6dadccd5f0d2993f2d1a5"
+    },
+    {
+      "path": "bsc-genesis-contract/contracts/interface/0.8.x/IStakeCredit.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "b5e2fed062edd39a319e06bfefd9f1ddc1438519ac7c2aa47f7ec7de5768209f"
+    },
+    {
+      "path": "bsc-genesis-contract/contracts/interface/0.8.x/IStakeHub.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "517a441f813993827620f6a7a25606a53594061ea274573211f1d412866c10f6"
+    },
+    {
+      "path": "bsc-genesis-contract/contracts/lib/0.8.x/Utils.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "264eff5206039d430bde80a88db8782efdab04c18437a8da4ffbaef0d67a43a3"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts-upgradeable/contracts/proxy/utils/Initializable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "a2c4e5c274a586f145d278293ae33198cd8f412ab7e6d26f2394c8949b32b24b"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts-upgradeable/contracts/security/ReentrancyGuardUpgradeable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "82789e6bdc1d6b5d8348a741281ec7a1e46c602017e1e4b7ae805bd55bfed26b"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/ERC20Upgradeable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "41b11f70764d014fd808bcaa33aa16dbad5554263c4e7e9ef1f3359ada116a11"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/IERC20Upgradeable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "78a6bc84bbb417f0d8a6b12e181e0f783151774f4f0c054c5d3f920e70d69f8c"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/extensions/IERC20MetadataUpgradeable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "68bcca423fc72ec9625e219c9e36306c726a347e43f3711467c579bd3f6500c8"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts-upgradeable/contracts/utils/AddressUpgradeable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "db92fc1b515decad3a783b1422190877d2d70b907c6e36fb0998d9465aee42db"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts-upgradeable/contracts/utils/ContextUpgradeable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "2d3d7dc6e116cb8ebb8517208141cb3d0950b337a285f15f8476ec3df29d824e"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts-upgradeable/contracts/utils/CountersUpgradeable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "5c1ac829a429b0c2ca9b4c9ed8b78d412320e9175e45f088c4e9056ef95fbf21"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts-upgradeable/contracts/utils/math/SafeCastUpgradeable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "647d03e70d45c15cd9aa3afc3b32de945ec024a022614e263f33bb35c557ac94"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts-upgradeable/contracts/utils/structs/DoubleEndedQueueUpgradeable.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "7927bbf242fb2a6655435a1dea5a793c3222b8a5574fb1cb264df1295a6b0341"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts/contracts/interfaces/IERC1967.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "dddc79fd955a7dbf954b63358f67be734da61a406bc610a90c91821a2ff84bc6"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts/contracts/interfaces/draft-IERC1822.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "38728bce05e2b518d0ef66d514dbfcdee5555aeac2d57729480bf1409ee63630"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts/contracts/proxy/ERC1967/ERC1967Proxy.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "f64dc961f262436fc9fd3235f16a8495fd43c8f1d98d0a750a376ea8c8d5365d"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts/contracts/proxy/ERC1967/ERC1967Upgrade.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "05f8710ad6a17e156b51e2c5baa87fd6281c4be50a891ad717d6cfa628301da8"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts/contracts/proxy/Proxy.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "b3b79c95884570b4d01629e13985aea8a3c71bc37c257e1ea7fae9f23cffe8c4"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts/contracts/proxy/beacon/IBeacon.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "6afea1d83856ed8e0495fe78109f674f925cfdc79fe2e24e854b1237e742f011"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts/contracts/proxy/transparent/TransparentUpgradeableProxy.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "0096ba77d0ab032264ca69b5f05d1b21019f62fa0f3d77ba45fb82cd731fea16"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts/contracts/utils/Address.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "8b85a2463eda119c2f42c34fa3d942b61aee65df381f48ed436fe8edb3a7d602"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts/contracts/utils/StorageSlot.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "51c993d87ee6096af06f8701d8497272751c8cc9c9c2b31e67a3087d5f2302df"
+    },
+    {
+      "path": "bsc-genesis-contract/lib/openzeppelin-contracts/contracts/utils/structs/EnumerableSet.sol",
+      "source": "bsc-genesis-contract",
+      "sha256": "a64e5d0e83019d9caa51e6fe6f68ac54b583ac15792b8557cb8e4fab20711b9f"
+    }
+  ]
+}
