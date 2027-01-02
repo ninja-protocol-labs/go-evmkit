@@ -1,0 +1,84 @@
+{
+  "sources": [
+    {
+      "name": "staked-avax",
+      "chainId": 43114,
+      "address": "0x97F85201c422Fb5A4f229279B95FeB5057666c82",
+      "match": "match",
+      "root": "sources",
+      "path": "staked-avax",
+      "profile": "staked-avax",
+      "note": "GPL-3.0 (Benqi StakedAvax and StakedAvaxStorage, from the Routescan-verified standard JSON of the implementation behind sAVAX proxy 0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE, with the @openzeppelin imports rewritten to relative lib/ paths), MIT (OpenZeppelin contracts-upgradeable 3.4, identical in 3.4.0 through 3.4.2); the verified standard JSON rebuilds the on-chain runtime exactly, and this tree matches it except the 53-byte metadata trailer, since the rewritten imports change the metadata hash"
+    }
+  ],
+  "compiler": {
+    "remappings": [],
+    "profiles": [
+      {
+        "name": "staked-avax",
+        "solc": "0.6.12",
+        "evm": "istanbul",
+        "optimizerRuns": 200,
+        "viaIR": false,
+        "bytecodeHash": "ipfs"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "staked-avax/lib/openzeppelin-contracts-upgradeable/access/AccessControlUpgradeable.sol",
+      "source": "staked-avax",
+      "sha256": "c5f290efee7b4156f4420d9f13b2caa990176495366b4edec4d8bc229ae1cb59"
+    },
+    {
+      "path": "staked-avax/lib/openzeppelin-contracts-upgradeable/math/SafeMathUpgradeable.sol",
+      "source": "staked-avax",
+      "sha256": "dabaab4d3d3f03e6bfb86eec1d54f31edf0429f4bfc4dff717d5776d5231c145"
+    },
+    {
+      "path": "staked-avax/lib/openzeppelin-contracts-upgradeable/proxy/Initializable.sol",
+      "source": "staked-avax",
+      "sha256": "2c3a3edc2b1a4ac2c4a8645475b51f2668b1ad5ea22df074d0c0ebd3122ce2e7"
+    },
+    {
+      "path": "staked-avax/lib/openzeppelin-contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol",
+      "source": "staked-avax",
+      "sha256": "57cf669fc8977ccd1738280e0a39c0156ecbde0af6142d6dd845ab1c055ca61d"
+    },
+    {
+      "path": "staked-avax/lib/openzeppelin-contracts-upgradeable/utils/AddressUpgradeable.sol",
+      "source": "staked-avax",
+      "sha256": "877bc9cb396d0f50330bb9c0057c029407e159739b6fab0b110f19451c8681e4"
+    },
+    {
+      "path": "staked-avax/lib/openzeppelin-contracts-upgradeable/utils/ContextUpgradeable.sol",
+      "source": "staked-avax",
+      "sha256": "b9c1700bc8c28217952147b408dc67aa128eb2f71a45fceb4a8e73dff43fedac"
+    },
+    {
+      "path": "staked-avax/lib/openzeppelin-contracts-upgradeable/utils/EnumerableSetUpgradeable.sol",
+      "source": "staked-avax",
+      "sha256": "634d70c2c44eda75e237be5a1f312c429475e8f3a0ab2b176aca3ae1a2d8f426"
+    },
+    {
+      "path": "staked-avax/lib/openzeppelin-contracts-upgradeable/utils/PausableUpgradeable.sol",
+      "source": "staked-avax",
+      "sha256": "84822b786d8f67aa1d0d7fba116ad0a4bba39a1a5284630628b0931c62e4ddd9"
+    },
+    {
+      "path": "staked-avax/lib/openzeppelin-contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol",
+      "source": "staked-avax",
+      "sha256": "06e73664cf2eed972058697327c00d2595da4fe9a51398073bf8829e6307532a"
+    },
+    {
+      "path": "staked-avax/src/StakedAvax/StakedAvax.sol",
+      "source": "staked-avax",
+      "sha256": "e2f01818f7faef924da02a39f8d75282deafb2954d5cdfa85631230faf04347c"
+    },
+    {
+      "path": "staked-avax/src/StakedAvax/StakedAvaxStorage.sol",
+      "source": "staked-avax",
+      "sha256": "5d4d7597d952513bdf71c515269d1a50331feeb090ee73c2848fb8d81aa00a98"
+    }
+  ]
+}

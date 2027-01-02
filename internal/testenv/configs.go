@@ -166,6 +166,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -373,6 +376,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
+					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -587,6 +593,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE",
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -795,6 +804,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -979,6 +991,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1162,6 +1177,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
+					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -1468,6 +1486,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "0x5e3Ef299fDDf15eAa0432E6e66473ace8c13D908",
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1652,6 +1673,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -1835,6 +1859,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
+					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2037,6 +2064,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -2220,6 +2250,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
+					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2405,6 +2438,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2588,6 +2624,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
+					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -2778,6 +2817,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -2950,6 +2992,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3121,6 +3166,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
+					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3321,6 +3369,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3493,6 +3544,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -3664,6 +3718,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
+					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -3854,6 +3911,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "0x4AE8f648B1Ec892B6cc68C89cc088583964d08bE",
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4026,6 +4086,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4197,6 +4260,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
+					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4385,6 +4451,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
 					},
@@ -4556,6 +4625,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
+					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
@@ -4729,6 +4801,9 @@ var configs = map[NetworkType]map[Network]Config{
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
 					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
+					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "0x00000000000000000000000000000000000000C8",
 					},
@@ -4900,6 +4975,9 @@ var configs = map[NetworkType]map[Network]Config{
 					},
 					Polygon: PolygonAddressBook{
 						StakeManager: "", // Not supported
+					},
+					Benqi: BenqiAddressBook{
+						SAVAX: "", // Not supported
 					},
 					Arbitrum: ArbitrumAddressBook{
 						NodeInterface: "", // Not supported
